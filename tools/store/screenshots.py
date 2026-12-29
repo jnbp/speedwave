@@ -142,7 +142,9 @@ def open_app(activity, sign):
             return
         shell("input keyevent KEYCODE_BACK")
         time.sleep(10)
-    raise SystemExit(f"The app does not show: {sign}")
+    seen = re.findall(r'(?:text|content-desc)="([^"]+)"', shell("cat /sdcard/ui.xml", must=False))
+    crash = shell("logcat -d -b crash", must=False)[-3000:]
+    raise SystemExit(f"The app does not show: {sign}\nOn screen: {seen}\n{crash}")
 
 
 def phone(apk, out):
