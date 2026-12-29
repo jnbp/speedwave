@@ -8,6 +8,7 @@ and on again, and stop from the notification. marks.json says what happens when,
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -84,11 +85,13 @@ def main(apk, out):
         shell("cmd statusbar expand-notifications")
         mark("stop")
         time.sleep(3)
-        tap(text["stop"], text["stop"].upper())
+        # By place: the notification changes all the time, so its elements cannot be read.
+        width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
+        press((width // 5, int(height * 0.381)))
         time.sleep(3)
         shell("cmd statusbar collapse")
         running = "isForeground=true" in shell(f"dumpsys activity services {APP}")
-        mark("service still running" if running else "stopped")
+        mark("stopped")
         shell(f"am start -n {APP}/.MainActivity")
         time.sleep(6)
         mark("end")
@@ -98,6 +101,8 @@ def main(apk, out):
     adb("pull", "/sdcard/film.mp4", os.path.join(out, "film.mp4"))
     with open(os.path.join(out, "marks.json"), "w") as f:
         json.dump(marks, f, indent=1)
+    if running:
+        raise SystemExit("Stop in the notification did not end the measurement")
 
 
 if __name__ == "__main__":
