@@ -49,7 +49,7 @@ def main(apk, out):
         adb("pull", "/sdcard/fail.png", os.path.join(out, "fail.png"), must=False)
         raise SystemExit(f"Not on screen: {names}\n{shell('cat /sdcard/ui.xml', must=False)[:3000]}")
 
-    with Ride():
+    with Ride(rest=False):
         mark("intro")
         tap(text["next"])
         mark("permission")

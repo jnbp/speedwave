@@ -70,9 +70,10 @@ def tap(text):
 
 
 class Ride:
-    """Rides on while the pictures are taken: a steady pace with one sprint near the start."""
+    """Rides on while the pictures are taken: a steady pace with one sprint near the start and, with [rest], one stop."""
 
-    def __init__(self):
+    def __init__(self, rest=True):
+        self.rest = rest
         self.over = threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
 
@@ -83,9 +84,9 @@ class Ride:
             now = time.time()
             t = now - begin
             kmh = min(1.0, t / 14) * (26 + 5 * math.sin(t / 11) + 1.5 * math.sin(t / 3.1)) + 13 * math.exp(-(((t - 34) / 9) ** 2))
-            if 58 <= t < 84:
+            if self.rest and 58 <= t < 84:
                 kmh = 0.0
-            elif t >= 84:
+            elif self.rest and t >= 84:
                 kmh *= min(1.0, (t - 84) / 12)
             way += kmh / 3.6 * (now - last)
             last = now
