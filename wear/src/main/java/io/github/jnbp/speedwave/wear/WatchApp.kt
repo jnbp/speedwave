@@ -80,6 +80,7 @@ import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.Source
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.scaleEnd
+import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.Dial
 import io.github.jnbp.speedwave.shared.Link
 import io.github.jnbp.speedwave.shared.OtherDevice
@@ -112,6 +113,7 @@ private const val RESULT = "result:"
 private const val HISTORY = "history"
 private const val DURATION = "duration"
 private const val LIMIT = "limit"
+private const val INTRO = "intro"
 
 /** Followed by the name of a [Setting]. */
 private const val SETTING = "setting:"
@@ -124,7 +126,7 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
     val finished by Recorder.finished.collectAsStateWithLifecycle()
     val settings by Store.settings.collectAsStateWithLifecycle()
     val request by asked.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf(START) }
+    var page by rememberSaveable { mutableStateOf(if (DeviceNotes.introSeen(context)) START else INTRO) }
     var denied by remember { mutableStateOf(false) }
     var testNext by remember { mutableStateOf(false) }
     var joinId by remember { mutableStateOf<String?>(null) }
@@ -180,7 +182,7 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
         if (looking) Recorder.viewers++
         onStopOrDispose { if (looking) Recorder.viewers-- }
     }
-    BackHandler(enabled = page != START && page != LIVE) {
+    BackHandler(enabled = page != START && page != LIVE && page != INTRO) {
         page = if (page.startsWith(SETTING)) SETTINGS else if (live != null) LIVE else START
     }
 
@@ -214,11 +216,49 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
                 page = START
             }
             page == DURATION -> WheelPage(S.string.how_long, Settings.LIMIT_CHOICES, settings.limitMinutes, { limitText(context.resources, it) }, S.string.start) { start(forMinutes = it) }
+            page == INTRO -> IntroPages {
+                DeviceNotes.setIntroSeen(context)
+                page = if (live != null) LIVE else START
+            }
             page == HISTORY -> HistoryPage(settings, onScrolled = { scrolled = it }) { page = RESULT + it }
             page.startsWith(RESULT) -> ResultPage(page.removePrefix(RESULT), settings, onScrolled = { scrolled = it }) { page = if (live != null) LIVE else START }
             offer != OtherDevice.Offer.None && !declined && !denied -> PhoneOffer(offer)
             else -> StartPage(settings, denied, onStart = { if (settings.askDuration) page = DURATION else start() }, onLimit = { page = LIMIT }, onHistory = { page = HISTORY }, onSettings = { page = SETTINGS })
         }
+    }
+}
+
+/** Two pages at the first start: what it is, and the permission. */
+@Composable
+private fun IntroPages(onDone: () -> Unit) {
+    val context = LocalContext.current
+    var second by rememberSaveable { mutableStateOf(false) }
+    // Whatever the answer is: the start button asks again when it has to.
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
+    BackHandler(enabled = second) { second = false }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val h = maxHeight
+        Ring(if (second) 1f else 0.5f)
+        Column(Modifier.padding(top = h * 0.24f).width(maxWidth * 0.68f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                stringResource(if (second) S.string.intro_location else S.string.intro_title), fontSize = sizeOf(h * 0.1f), lineHeight = sizeOf(h * 0.115f),
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(if (second) R.string.intro_location_text else R.string.intro_text), fontSize = sizeOf(h * 0.068f), lineHeight = sizeOf(h * 0.085f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = h * 0.03f),
+            )
+        }
+        EdgeButton(
+            onClick = {
+                when {
+                    second -> permissions.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS))
+                    Recorder.hasPermission(context) -> onDone()
+                    else -> second = true
+                }
+            },
+            buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter),
+        ) { Text(stringResource(if (second) S.string.allow else S.string.next)) }
     }
 }
 

@@ -16,7 +16,10 @@ def main(apk):
     adb("install", "-r", "-g", apk)
     adb("logcat", "-c")
     text = strings("app", "values")
-    open_app(".MainActivity", text["start"])
+    open_app(".MainActivity", text["skip"])
+    tap(text["next"])
+    tap(text["next"])
+    tap(text["lets_go"])
     with Ride():
         tap(text["start"])
         time.sleep(30)

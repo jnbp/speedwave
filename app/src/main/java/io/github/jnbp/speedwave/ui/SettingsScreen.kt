@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +51,7 @@ import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.SpeedUnit
+import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Store
 import io.github.jnbp.speedwave.shared.label
@@ -62,7 +65,7 @@ private const val SOURCE = "https://github.com/jnbp/speedwave"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Unit, onIntro: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -125,6 +128,15 @@ fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Uni
             Heading(S.string.devices)
             Toggle(S.string.measure_both, S.string.measure_both_text, settings.measureBoth, Settings.BOTH)
 
+            val saved = remember { DeviceNotes.lastBackup(context) }
+            Item(
+                R.drawable.ic_backup, stringResource(S.string.backup),
+                stringResource(if (saved != null) R.string.backup_text else R.string.backup_check), Modifier.padding(top = 18.dp),
+                line = if (saved != null) stringResource(S.string.backup_last, saved) else stringResource(S.string.backup_never),
+            ) {
+                TextButton(onClick = { DeviceNotes.openBackupSettings(context) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.backup_open), fontSize = 16.sp) }
+            }
+
             Heading(R.string.about)
             val version = versionOf(context)
             var taps by androidx.compose.runtime.remember { mutableIntStateOf(0) }
@@ -151,6 +163,7 @@ fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Uni
                 val privacy = stringResource(R.string.privacy_url)
                 TextButton(onClick = { runCatching { links.openUri(privacy) } }) { Text(stringResource(R.string.privacy), fontSize = 16.sp) }
                 TextButton(onClick = onLicenses) { Text(stringResource(R.string.licenses), fontSize = 16.sp) }
+                TextButton(onClick = onIntro) { Text(stringResource(R.string.intro_again), fontSize = 16.sp) }
             }
         }
     }

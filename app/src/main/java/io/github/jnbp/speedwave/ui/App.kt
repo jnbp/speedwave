@@ -42,6 +42,7 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jnbp.speedwave.R
 import io.github.jnbp.speedwave.core.Settings
+import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Recorder
 import io.github.jnbp.speedwave.shared.SelfTest
@@ -57,6 +58,7 @@ private const val SETTINGS = "settings"
 private const val RESULT = "result:"
 private const val REVIEW = "review"
 private const val LICENSES = "licenses"
+private const val INTRO = "intro"
 
 @Composable
 fun App(asked: MutableStateFlow<Wish?>) {
@@ -66,7 +68,7 @@ fun App(asked: MutableStateFlow<Wish?>) {
     val finished by Recorder.finished.collectAsStateWithLifecycle()
     val settings by Store.settings.collectAsStateWithLifecycle()
     val request by asked.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf(HOME) }
+    var page by rememberSaveable { mutableStateOf(if (DeviceNotes.introSeen(context)) HOME else INTRO) }
     var explain by remember { mutableStateOf(false) }
     var testNext by remember { mutableStateOf(false) }
     var joinId by remember { mutableStateOf<String?>(null) }
@@ -122,7 +124,7 @@ fun App(asked: MutableStateFlow<Wish?>) {
             Recorder.finished.value = null
         }
     }
-    BackHandler(enabled = page != HOME && page != LIVE) { page = if (page == LICENSES) SETTINGS else if (live != null) LIVE else HOME }
+    BackHandler(enabled = page != HOME && page != LIVE && page != INTRO) { page = if (page == LICENSES) SETTINGS else if (live != null) LIVE else HOME }
 
     LaunchedEffect(Unit) { OtherDevice.look(context, onWatch = false) }
     val report by SelfTest.report.collectAsStateWithLifecycle()
@@ -143,8 +145,12 @@ fun App(asked: MutableStateFlow<Wish?>) {
             label = "page",
         ) { shown ->
             when {
+                shown == INTRO -> IntroScreen(settings) {
+                    DeviceNotes.setIntroSeen(context)
+                    page = if (live != null) LIVE else HOME
+                }
                 shown == LIVE -> LiveScreen(live, settings, onSettings = { page = SETTINGS }, onJoin = { start(mirror?.sessionId) })
-                shown == SETTINGS -> SettingsScreen(settings, onTest = { startTest() }, onLicenses = { page = LICENSES }) { page = if (live != null) LIVE else HOME }
+                shown == SETTINGS -> SettingsScreen(settings, onTest = { startTest() }, onLicenses = { page = LICENSES }, onIntro = { page = INTRO }) { page = if (live != null) LIVE else HOME }
                 shown == LICENSES -> LicensesScreen { page = SETTINGS }
                 shown.startsWith(RESULT) -> ResultScreen(shown.removePrefix(RESULT), settings) { page = if (live != null) LIVE else HOME }
                 shown == REVIEW -> ReviewScreen(settings) { page = HOME }

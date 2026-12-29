@@ -7,4 +7,6 @@
     <string name="runs">Runs</string>
     <string name="complication_live">Speed: live</string>
     <string name="history">Rides</string>
+    <string name="intro_text">Press start and go.</string>
+    <string name="intro_location_text">Only between start and stop.</string>
 </resources>

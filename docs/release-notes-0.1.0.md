@@ -5,6 +5,7 @@ The first version of Speedwave.
 - Phone and watch show the same measurement, and each can measure alone
 - Offers to install the app on the other device if it is missing there
 - Ends by itself after a long standstill or a time you choose
+- A short introduction, and the settings show when Android last saved your rides
 - Widgets, quick settings tile, watch tile, complications and live notification
 - Year in review, picture to share, GPX export
 - English and German

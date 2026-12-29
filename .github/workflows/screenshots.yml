@@ -94,6 +94,19 @@ jobs:
           git config user.email 50960701+jnbp@users.noreply.github.com
           git checkout -B store-pictures
           git add README.md fastlane docs/images web
-          git diff --cached --quiet && exit 0
+          if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update the store pictures"
           git push --force origin store-pictures
+
+      # Pictures that no page uses, to look a change over: the introduction and the settings.
+      - name: Push the others to the branch look
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/look"
+          for f in raw/*/*/look_*.png; do cp "$f" "$RUNNER_TEMP/look/$(echo "${f#raw/}" | tr / _)"; done
+          git checkout --orphan look
+          git rm -rqf .
+          cp "$RUNNER_TEMP"/look/*.png .
+          git add -- *.png
+          git commit -qm "Pictures to look over"
+          git push --force origin look

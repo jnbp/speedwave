@@ -3,6 +3,7 @@ package io.github.jnbp.speedwave.wear
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.SpeedUnit
+import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Speedwave
 import io.github.jnbp.speedwave.shared.Store
@@ -87,6 +89,17 @@ fun SettingsPage(settings: Settings, list: ScalingLazyListState, onScrolled: (Bo
             row(S.string.always_small, { settings.ambientSmall.map { stringResource(it.label) }.joinToString(", ").ifEmpty { off } }) { onOpen(Setting.AlwaysSmall) }
             row(S.string.devices, { null }) { onOpen(Setting.Devices) }
             if (offer != OtherDevice.Offer.None) row(S.string.get_on_phone, { if (offer == OtherDevice.Offer.Opened) stringResource(S.string.look_phone) else null }) { OtherDevice.open(context) }
+            item {
+                // Nothing to tap: the system does it by itself.
+                val saved = remember { DeviceNotes.lastBackup(context) }
+                Column(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(S.string.backup), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        if (saved != null) stringResource(S.string.backup_last, saved) else stringResource(S.string.backup_never),
+                        fontSize = 14.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             item {
                 val context = LocalContext.current
                 var taps by remember { mutableIntStateOf(0) }

@@ -6,4 +6,6 @@
     <string name="runs">Fahrten</string>
     <string name="complication_live">Tempo: aktuell</string>
     <string name="history">Fahrten</string>
+    <string name="intro_text">Start drücken, losfahren.</string>
+    <string name="intro_location_text">Nur zwischen Start und Stopp.</string>
 </resources>

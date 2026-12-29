@@ -30,36 +30,40 @@ object OtherDevice {
     private const val TAG = "OtherDevice"
 
     private val offerFlow = MutableStateFlow(Offer.None)
+    private val nameFlow = MutableStateFlow<String?>(null)
     private val declinedFlow = MutableStateFlow(true)
     @Volatile private var node: Node? = null
 
     /** [Offer.Missing] while a connected device has no Speedwave. */
     val offer: StateFlow<Offer> = offerFlow
 
+    /** The name of the connected device, null without one. */
+    val name: StateFlow<String?> = nameFlow
+
     /** Said "not now" once: from then on only the settings offer it. */
     val declined: StateFlow<Boolean> = declinedFlow
 
-    private fun notes(context: Context) = context.getSharedPreferences("device", Context.MODE_PRIVATE)
-
     /** Looks once, when the app opens. */
     suspend fun look(context: Context, onWatch: Boolean) {
-        declinedFlow.value = withContext(Dispatchers.IO) { notes(context).getBoolean(DECLINED, false) }
+        declinedFlow.value = withContext(Dispatchers.IO) { DeviceNotes.of(context).getBoolean(DECLINED, false) }
         try {
             val connected = Wearable.getNodeClient(context).connectedNodes.await()
             val having = Wearable.getCapabilityClient(context)
                 .getCapability(if (onWatch) PHONE else WATCH, CapabilityClient.FILTER_ALL).await().nodes.map { it.id }.toSet()
+            nameFlow.value = connected.firstOrNull()?.displayName
             node = connected.firstOrNull { it.id !in having }.takeIf { having.isEmpty() }
             offerFlow.value = if (node != null) Offer.Missing else Offer.None
         } catch (e: Exception) {
             // No Wear OS app on the phone, or no Google Play services.
             Log.i(TAG, "cannot look (${e.javaClass.simpleName})")
+            nameFlow.value = null
             offerFlow.value = Offer.None
         }
     }
 
     fun decline(context: Context) {
         declinedFlow.value = true
-        notes(context).edit().putBoolean(DECLINED, true).apply()
+        DeviceNotes.of(context).edit().putBoolean(DECLINED, true).apply()
     }
 
     /** Opens the page of Speedwave in the store of the other device. */

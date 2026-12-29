@@ -40,4 +40,22 @@
     <string name="per_month">Strecke pro Monat</string>
     <string name="per_activity">Bestwerte nach Sportart</string>
     <string name="picture_top">Höchsttempo</string>
+    <string name="intro_text">Drück auf Start und fahr los. Mehr musst du nicht einstellen.</string>
+    <string name="intro_permissions">Zwei Freigaben</string>
+    <string name="intro_location_text">Damit misst Speedwave dein Tempo, nur zwischen Start und Stopp.</string>
+    <string name="intro_notice">Benachrichtigung</string>
+    <string name="intro_notice_text">Zeigt dein Tempo, während du andere Apps nutzt, und hat einen Stopp-Knopf.</string>
+    <string name="intro_ready">Alles dabei</string>
+    <string name="intro_watch">Uhr</string>
+    <string name="intro_watch_connected">%1$s verbunden</string>
+    <string name="intro_watch_none">Speedwave gibt es auch für Uhren mit Wear OS.</string>
+    <string name="intro_watch_missing">Speedwave fehlt dort noch. Die Uhr misst auch ohne Handy.</string>
+    <string name="intro_watch_there">Speedwave ist auch dort. Beide zeigen dieselbe Messung.</string>
+    <string name="intro_backup_text">Android sichert Fahrten und Einstellungen in deinem Google-Konto, wenn das Backup eingeschaltet ist. Mehr dazu in den Einstellungen.</string>
+    <string name="skip">Überspringen</string>
+    <string name="later">Später</string>
+    <string name="intro_again">Einführung noch einmal ansehen</string>
+    <string name="backup_text">Deine Fahrten und alle Einstellungen. Android sichert von selbst, meist nachts beim Laden im WLAN.</string>
+    <string name="backup_check">Android sichert von selbst, meist nachts beim Laden im WLAN. Prüfe, ob das Backup auf diesem Handy eingeschaltet ist.</string>
+    <string name="backup_open">Backup-Einstellungen öffnen</string>
 </resources>

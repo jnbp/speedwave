@@ -123,7 +123,12 @@ def seed(settings):
     for name, data in rides.library():
         shell(f"cat > {home}/sessions/{name}", input=data)
     shell(f"cat > {home}/settings.txt", input="\n".join(f"{k}\t1\t{v}" for k, v in sorted(settings.items())).encode())
-    shell(f"chown -R {owner}:{owner} {home} && restorecon -R {home}")
+    # The introduction has been seen, and a backup was made last night.
+    shell(f"mkdir -p {home}/../shared_prefs")
+    night = int(time.mktime(time.localtime()[:3] + (3, 12, 0, 0, 0, -1))) * 1000
+    notes = f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><boolean name=\"intro_seen\" value=\"true\" /><long name=\"backup_ms\" value=\"{night}\" /></map>\n"
+    shell(f"cat > {home}/../shared_prefs/device.xml", input=notes.encode())
+    shell(f"chown -R {owner}:{owner} {home} {home}/../shared_prefs && restorecon -R {home} {home}/../shared_prefs")
 
 
 def open_app(activity, sign):
@@ -150,6 +155,15 @@ def phone(apk, out):
         text = strings("app", values)
         folder = os.path.join(out, locale)
         prepare(apk, folder, locale)
+        shell("cmd uimode night no")
+        open_app(".MainActivity", text["skip"])
+        save(folder, "look_intro_1")
+        tap(text["next"])
+        save(folder, "look_intro_2")
+        tap(text["next"])
+        save(folder, "look_intro_3")
+        tap(text["lets_go"])
+        shell(f"am force-stop {APP}")
         # A tidy status bar. Again for every language: a change of the network brings back the real one.
         for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false", "clock -e hhmm 1008", "status -e location hide"):
             shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
@@ -191,6 +205,13 @@ def phone(apk, out):
         tap(text["review"])
         time.sleep(3)
         save(folder, "7_review")
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1)
+        tap(text["settings"])
+        for _ in range(9):
+            shell(f"input swipe {width // 2} {int(height * .8)} {width // 2} {int(height * .2)} 200")
+        time.sleep(1)
+        save(folder, "look_settings")
 
 
 def watch(apk, out):
@@ -201,7 +222,10 @@ def watch(apk, out):
         text = strings("wear", values)
         folder = os.path.join(out, locale)
         prepare(apk, folder, locale)
-        open_app(".wear.MainActivity", text["start"])
+        open_app(".wear.MainActivity", text["next"])
+        save(folder, "look_intro")
+        # With the permission given, the introduction is one page.
+        tap(text["next"])
         width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
 
         def next_page():

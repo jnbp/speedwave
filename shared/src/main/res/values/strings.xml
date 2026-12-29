@@ -122,4 +122,11 @@
     <string name="look_watch">Go on on your watch.</string>
     <string name="offer_failed">That did not work. Look for Speedwave in Google Play there.</string>
     <string name="ok">OK</string>
+    <string name="intro_title">How fast are you?</string>
+    <string name="intro_location">Location</string>
+    <string name="next">Next</string>
+    <string name="lets_go">Let’s go</string>
+    <string name="backup">Google backup</string>
+    <string name="backup_last">Last saved: %1$s</string>
+    <string name="backup_never">Not saved yet</string>
 </resources>
