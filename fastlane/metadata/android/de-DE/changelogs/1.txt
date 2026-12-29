@@ -1,0 +1,7 @@
+Die erste Version von Speedwave.
+• Tempo live als Tacho, Zahl, Kurve oder Karte
+• Maximum, Durchschnitt, Strecke und Zeit, Fahrt für Fahrt
+• Handy und Uhr zeigen dieselbe Messung
+• Endet von selbst nach langem Stillstand
+• Widgets, Kachel in den Schnelleinstellungen und Live-Benachrichtigung
+• Jahresrückblick, Bild zum Teilen, GPX-Export

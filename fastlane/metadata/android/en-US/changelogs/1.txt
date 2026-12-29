@@ -1,0 +1,7 @@
+The first version of Speedwave.
+• Live speed as a dial, number, curve or map
+• Maximum, averages, distance and time, run by run
+• Phone and watch show the same measurement
+• Ends by itself after a long standstill
+• Widgets, quick settings tile and live notification
+• Year in review, picture to share, GPX export

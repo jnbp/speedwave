@@ -1,0 +1,34 @@
+Speedwave
+=========
+
+Speedwave is licensed under the GNU General Public License, version 3 (GPL-3.0),
+see LICENSE. Its own code also carries additional permissions under GPLv3
+section 7 for app stores and Google Play services, see LICENSE-EXCEPTION.md. They
+do not apply to the third-party components below.
+
+Third-party components
+----------------------
+
+Libraries
+  Kotlin, kotlinx.coroutines, AndroidX/Jetpack (Compose, Activity, Core, Lifecycle,
+  Glance, Wear Compose, Tiles, ProtoLayout, Ongoing Activity, complication data
+  sources), Guava ListenableFuture, MapLibre Java (GeoJSON, Turf), OkHttp, Okio,
+  Gson, Timber: Apache License 2.0.
+  Protocol Buffers: BSD-3-Clause.
+  MapLibre Native for Android and MapLibre Android Gestures: BSD-2-Clause. MapLibre
+  Native contains more components, all listed in its license text.
+  Google Play services Wearable: Android Software Development Kit License.
+
+Font
+  Archivo: SIL Open Font License 1.1.
+
+Map
+  Tiles by OpenFreeMap, © OpenMapTiles (schema, CC BY 4.0), data © OpenStreetMap
+  contributors, ODbL (https://www.openstreetmap.org/copyright).
+
+The license texts are part of both apps (shared/src/main/assets/licenses,
+app/src/main/assets/licenses) and can be read in the phone app under
+Settings > About > Licenses.
+
+"Wear OS", "Android" and "Google Play" are trademarks of Google LLC. Speedwave is
+an independent project.

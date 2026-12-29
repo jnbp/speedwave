@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#EFE7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1326" media="(prefers-color-scheme: dark)">
+<title>Speedwave: GPS speedometer for phone and watch</title>
+<meta name="description" content="See your speed live on phone and watch. Android and Wear OS, free and open source, no account, no ads, no tracking.">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://speedwave.bapo.me/en/">
+<link rel="alternate" hreflang="de" href="https://speedwave.bapo.me/">
+<link rel="alternate" hreflang="en" href="https://speedwave.bapo.me/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Speedwave">
+<meta property="og:description" content="See your speed live on phone and watch. Android and Wear OS, free and open source, no account, no ads, no tracking.">
+<meta property="og:url" content="https://speedwave.bapo.me/en/">
+<meta property="og:image" content="https://speedwave.bapo.me/img/og.png">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script src="../dial.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top"><a class="brand" href="../en/"><img src="../img/icon.svg" alt="" width="38" height="38">Speedwave</a><a class="lang" href="../" hreflang="de" lang="de">Deutsch</a></header>
+<main id="main">
+<div class="hero">
+<svg class="wave" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 210C90 210 130 150 230 150S390 230 480 200S640 70 760 90S930 220 1020 200S1140 130 1200 150V400H0Z"/><path class="near" d="M0 330C160 330 220 250 380 270S620 350 780 310S1040 250 1200 300V400H0Z"/></svg>
+<div class="wrap"><div><h1>How fast are you?</h1><p class="lead">Speedwave measures your speed with GPS: on the bike, on a board, on skis, on foot or in the car. You see it live on your phone and on your watch.</p><div class="get"><a class="button" href="https://github.com/jnbp/speedwave">Code on GitHub</a><span class="soon">Soon on Google Play</span></div></div>
+<div class="dial">
+<svg viewBox="-14 -14 228 228" role="group" aria-label="A dial to try out">
+<rect x="207" y="84" width="8" height="32" rx="4" fill="#57505F"/><circle cx="100" cy="100" r="112" fill="#2C2733"/><circle cx="100" cy="100" r="111" fill="none" stroke="#5A5263" stroke-width="1.6"/><circle cx="100" cy="100" r="100"/>
+<g class="ring" aria-hidden="true"></g>
+<text class="now" x="100" y="115" font-size="54" font-weight="600" fill="#FFF" text-anchor="middle" letter-spacing="-2" aria-hidden="true">47</text>
+<text x="100" y="134" font-size="10.5" font-weight="500" fill="#FFF" text-anchor="middle" aria-hidden="true">Max. <tspan class="max" fill="#FFB59B">63</tspan> km/h</text>
+<g class="push" role="button" tabindex="0" aria-pressed="false" aria-label="Press and hold to speed up"><title>Press and hold to speed up</title><path d="M41 149Q100 144 159 149C155 176 129 193 100 193C71 193 45 176 41 149Z" fill="#D8C2FF" stroke="#D8C2FF" stroke-width="5" stroke-linejoin="round"/><text x="100" y="171" font-size="13.5" font-weight="650" fill="#2B1452" text-anchor="middle">Speed up</text></g>
+</svg>
+<div class="styles" role="group" aria-label="Kind of dial"><button type="button" data-style="rotating" aria-pressed="true">Rotating</button><button type="button" data-style="arc" aria-pressed="false">Arc</button><button type="button" data-style="needle" aria-pressed="false">Needle</button></div>
+</div></div></div>
+<section class="deep"><div class="wrap facts"><div><h3>Four views</h3><p>A dial, one big number, a map, or the curve of your run against your fastest one.</p></div><div><h3>Phone and watch together</h3><p>Start on the watch, stop on the phone, or the other way round. Each of them also measures alone.</p></div><div><h3>Honest numbers</h3><p>Maximum, average with and without breaks, distance and time. Glitches of the GPS do not count.</p></div><div><h3>Every run on its own</h3><p>Between two stops lies one run with its own maximum. When skiing, the lift is left out.</p></div><div><h3>Ends by itself</h3><p>After a long standstill Speedwave asks and then stops, or after a time you choose.</p></div><div><h3>Always within reach</h3><p>Widgets, quick settings tile, watch tile, complications, live notification and always-on display.</p></div></div></section>
+
+<section class="wrap plain"><h2>Your rides are yours</h2><div><p>No account, no ads, no tracking. Your rides stay on your devices and in your own Google backup. GPS runs only between start and stop.</p><p>Speedwave is open source under the GPL-3.0. It needs Android 12 or Wear OS 4 and later, and speaks English and German.</p><p>GPS speed can be off by a little and does not replace the speedometer of a vehicle. Keep your eyes on the road.</p><p><a href="https://github.com/jnbp/speedwave/releases">Releases on GitHub</a></p></div></section>
+</main>
+<footer class="foot"><div class="wrap"><span>Maps: OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</span><nav><a href="https://github.com/jnbp/speedwave">Source code</a><a href="https://bapo.me/rechtliches.html#impressum">Legal notice (German)</a><a href="../en/privacy/">Privacy</a></nav></div></footer>
+</body>
+</html>

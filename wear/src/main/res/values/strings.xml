@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Speedwave</string>
+    <string name="tile_text">Start a measurement and see your last maximum</string>
+    <string name="complication_label">Speed: maximum</string>
+    <string name="done">Done</string>
+    <string name="runs">Runs</string>
+    <string name="complication_live">Speed: live</string>
+    <string name="history">Rides</string>
+</resources>

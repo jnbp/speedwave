@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_start">Tempo</string>
+    <string name="widget_start_text">Mit einem Tipp starten, Tempo live sehen und stoppen</string>
+    <string name="widget_last">Letzte Messung</string>
+    <string name="widget_last_text">Deine letzte Messung mit der schnellsten Fahrt</string>
+    <string name="history_empty">Drück auf Start und fahr los. Deine Messungen erscheinen hier.</string>
+    <string name="your_best">Dein Bestwert: %1$s</string>
+    <string name="back">Zurück</string>
+    <string name="done">Fertig</string>
+    <string name="export_gpx">GPX exportieren</string>
+    <string name="delete">Löschen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete_title">Diese Messung löschen?</string>
+    <string name="delete_text">Sie verschwindet von Handy und Uhr. Das lässt sich nicht rückgängig machen.</string>
+    <string name="best_sprint">Bester Sprint</string>
+    <string name="best_push">Bester Push, geschätzt</string>
+    <string name="seconds">%1$s s</string>
+    <string name="measured_with">Gemessen mit</string>
+    <string name="by_watch">Uhr</string>
+    <string name="by_phone">Handy</string>
+    <string name="by_both">Handy und Uhr</string>
+    <string name="not_found">Diese Messung gibt es nicht mehr.</string>
+    <string name="map_credit">© OpenStreetMap-Mitwirkende</string>
+    <string name="notifications_text">Die Benachrichtigung zeigt dein Tempo und hat den Stopp-Knopf.</string>
+    <string name="synced">Gilt sofort auf Handy und Uhr.</string>
+    <string name="about">Über</string>
+    <string name="about_text">Version %1$s. Kein Konto, keine Werbung, kein Tracking. Deine Messungen bleiben auf deinen Geräten und in deinem eigenen Google-Backup. Die Karte lädt ihre Bilder von openfreemap.org.</string>
+    <string name="source_code">Quellcode</string>
+    <string name="privacy">Datenschutz</string>
+    <string name="licenses">Lizenzen</string>
+    <string name="privacy_url">https://speedwave.bapo.me/datenschutz/</string>
+    <string name="open_settings">Systemeinstellungen öffnen</string>
+    <string name="best_of">Dein Bestwert, %1$s: %2$s</string>
+    <string name="share_picture">Bild teilen</string>
+    <string name="review">Rückblick</string>
+    <string name="all_years">Alle</string>
+    <string name="rides">Fahrten</string>
+    <string name="longest">Längste Fahrt</string>
+    <string name="per_month">Strecke pro Monat</string>
+    <string name="per_activity">Bestwerte nach Sportart</string>
+    <string name="picture_top">Höchsttempo</string>
+</resources>

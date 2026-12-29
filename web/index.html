@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#EFE7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1326" media="(prefers-color-scheme: dark)">
+<title>Speedwave: GPS-Tacho für Handy und Uhr</title>
+<meta name="description" content="Sieh dein Tempo live auf Handy und Uhr. Android und Wear OS, kostenlos und Open Source, ohne Konto, Werbung und Tracking.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://speedwave.bapo.me/">
+<link rel="alternate" hreflang="de" href="https://speedwave.bapo.me/">
+<link rel="alternate" hreflang="en" href="https://speedwave.bapo.me/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Speedwave">
+<meta property="og:description" content="Sieh dein Tempo live auf Handy und Uhr. Android und Wear OS, kostenlos und Open Source, ohne Konto, Werbung und Tracking.">
+<meta property="og:url" content="https://speedwave.bapo.me/">
+<meta property="og:image" content="https://speedwave.bapo.me/img/og.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="dial.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="wrap top"><a class="brand" href="./"><img src="img/icon.svg" alt="" width="38" height="38">Speedwave</a><a class="lang" href="en/" hreflang="en" lang="en">English</a></header>
+<main id="main">
+<div class="hero">
+<svg class="wave" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 210C90 210 130 150 230 150S390 230 480 200S640 70 760 90S930 220 1020 200S1140 130 1200 150V400H0Z"/><path class="near" d="M0 330C160 330 220 250 380 270S620 350 780 310S1040 250 1200 300V400H0Z"/></svg>
+<div class="wrap"><div><h1>Wie schnell bist du?</h1><p class="lead">Speedwave misst dein Tempo per GPS: auf dem Rad, auf dem Board, auf Ski, zu Fuß oder im Auto. Du siehst es live auf dem Handy und auf der Uhr.</p><div class="get"><a class="button" href="https://github.com/jnbp/speedwave">Code auf GitHub</a><span class="soon">Bald bei Google Play</span></div></div>
+<div class="dial">
+<svg viewBox="-14 -14 228 228" role="group" aria-label="Ein Tacho zum Ausprobieren">
+<rect x="207" y="84" width="8" height="32" rx="4" fill="#57505F"/><circle cx="100" cy="100" r="112" fill="#2C2733"/><circle cx="100" cy="100" r="111" fill="none" stroke="#5A5263" stroke-width="1.6"/><circle cx="100" cy="100" r="100"/>
+<g class="ring" aria-hidden="true"></g>
+<text class="now" x="100" y="115" font-size="54" font-weight="600" fill="#FFF" text-anchor="middle" letter-spacing="-2" aria-hidden="true">47</text>
+<text x="100" y="134" font-size="10.5" font-weight="500" fill="#FFF" text-anchor="middle" aria-hidden="true">Max. <tspan class="max" fill="#FFB59B">63</tspan> km/h</text>
+<g class="push" role="button" tabindex="0" aria-pressed="false" aria-label="Gedrückt halten und beschleunigen"><title>Gedrückt halten und beschleunigen</title><path d="M41 149Q100 144 159 149C155 176 129 193 100 193C71 193 45 176 41 149Z" fill="#D8C2FF" stroke="#D8C2FF" stroke-width="5" stroke-linejoin="round"/><text x="100" y="171" font-size="13.5" font-weight="650" fill="#2B1452" text-anchor="middle">Gas geben</text></g>
+</svg>
+<div class="styles" role="group" aria-label="Art des Tachos"><button type="button" data-style="rotating" aria-pressed="true">Drehskala</button><button type="button" data-style="arc" aria-pressed="false">Bogen</button><button type="button" data-style="needle" aria-pressed="false">Zeiger</button></div>
+</div></div></div>
+<section class="deep"><div class="wrap facts"><div><h3>Vier Ansichten</h3><p>Tacho, große Zahl, Karte oder der Verlauf deiner Fahrt im Vergleich zu deiner schnellsten.</p></div><div><h3>Handy und Uhr zusammen</h3><p>Auf der Uhr starten, auf dem Handy stoppen, oder andersherum. Jedes Gerät misst auch allein.</p></div><div><h3>Ehrliche Werte</h3><p>Maximum, Durchschnitt mit und ohne Pausen, Strecke und Zeit. Ausreißer des GPS zählen nicht.</p></div><div><h3>Jede Fahrt für sich</h3><p>Zwischen zwei Stopps liegt eine Fahrt mit eigenem Maximum. Beim Skifahren zählt der Lift nicht mit.</p></div><div><h3>Endet von selbst</h3><p>Nach langem Stillstand fragt Speedwave nach und stoppt dann, oder nach einer Zeit, die du wählst.</p></div><div><h3>Immer in Reichweite</h3><p>Widgets, Schnelleinstellungen, Kachel, Komplikationen, Live-Benachrichtigung und Always-on-Anzeige.</p></div></div></section>
+
+<section class="wrap plain"><h2>Deine Fahrten gehören dir</h2><div><p>Kein Konto, keine Werbung, kein Tracking. Deine Messungen bleiben auf deinen Geräten und in deinem eigenen Google-Backup. GPS läuft nur zwischen Start und Stopp.</p><p>Speedwave ist Open Source unter der GPL-3.0. Läuft ab Android 12 und Wear OS 4, auf Deutsch und Englisch.</p><p>GPS-Tempo kann etwas abweichen und ersetzt nicht den Tacho eines Fahrzeugs. Behalte die Straße im Blick.</p><p><a href="https://github.com/jnbp/speedwave/releases">Versionen auf GitHub</a></p></div></section>
+</main>
+<footer class="foot"><div class="wrap"><span>Karten: OpenFreeMap © OpenMapTiles © OpenStreetMap-Mitwirkende</span><nav><a href="https://github.com/jnbp/speedwave">Quellcode</a><a href="https://bapo.me/rechtliches.html#impressum">Impressum</a><a href="datenschutz/">Datenschutz</a></nav></div></footer>
+</body>
+</html>

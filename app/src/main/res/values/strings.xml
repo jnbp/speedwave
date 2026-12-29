@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Speedwave</string>
+    <string name="widget_start">Speed</string>
+    <string name="widget_start_text">Start with one tap, see your speed live and stop</string>
+    <string name="widget_last">Last measurement</string>
+    <string name="widget_last_text">Your last measurement with its fastest run</string>
+    <string name="history_empty">Press Start and go. Your measurements show up here.</string>
+    <string name="your_best">Your best: %1$s</string>
+    <string name="back">Back</string>
+    <string name="done">Done</string>
+    <string name="export_gpx">Export GPX</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_title">Delete this measurement?</string>
+    <string name="delete_text">It is removed from phone and watch. This cannot be undone.</string>
+    <string name="best_sprint">Best sprint</string>
+    <string name="best_push">Best push, estimated</string>
+    <string name="seconds">%1$s s</string>
+    <string name="measured_with">Measured with</string>
+    <string name="by_watch">Watch</string>
+    <string name="by_phone">Phone</string>
+    <string name="by_both">Phone and watch</string>
+    <string name="not_found">This measurement is no longer here.</string>
+    <string name="map_credit">© OpenStreetMap contributors</string>
+    <string name="notifications_text">The notification shows your speed and has the stop button.</string>
+    <string name="synced">Applies to phone and watch at once.</string>
+    <string name="about">About</string>
+    <string name="about_text">Version %1$s. No account, no ads, no tracking. Your measurements stay on your devices and in your own Google backup. The map loads its images from openfreemap.org.</string>
+    <string name="source_code">Source code</string>
+    <string name="privacy">Privacy</string>
+    <string name="licenses">Licenses</string>
+    <string name="privacy_url">https://speedwave.bapo.me/en/privacy/</string>
+    <string name="open_settings">Open system settings</string>
+    <string name="best_of">Your best, %1$s: %2$s</string>
+    <string name="share_picture">Share picture</string>
+    <string name="review">Looking back</string>
+    <string name="all_years">All</string>
+    <string name="rides">Rides</string>
+    <string name="longest">Longest ride</string>
+    <string name="per_month">Distance per month</string>
+    <string name="per_activity">Best by activity</string>
+    <string name="picture_top">Top speed</string>
+</resources>

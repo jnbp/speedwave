@@ -1,0 +1,30 @@
+Drück auf Start, fahr los und sieh, wie schnell du bist: auf dem Rad, auf dem Board, auf Ski, zu Fuß oder im Auto.
+
+LIVE
+• Tacho, große Zahl, Tempokurve oder Karte
+• Maximum, Durchschnitt mit und ohne Pausen, Strecke und Zeit
+• Die Kurve vergleicht deine aktuelle Fahrt mit deiner schnellsten
+• Widgets, Kachel in den Schnelleinstellungen und Live-Benachrichtigung
+
+HANDY UND UHR
+• Beide zeigen dieselbe Messung: auf dem einen starten, auf dem anderen stoppen
+• Die Uhr misst auch ohne Handy
+• Kachel, Komplikationen und Always-on-Anzeige mit dem Wert, den du willst
+
+DANACH
+• Jede Fahrt zwischen zwei Stopps mit eigenem Maximum
+• Dein Bestwert je Sportart und dein Jahr auf einen Blick
+• Ein Bild zum Teilen oder die ganze Messung als GPX-Datei
+
+SO WIE DU WILLST
+• Tacho mit Drehskala, Bogen oder Zeiger, in den Farben deines Hintergrundbilds
+• km/h, mph oder m/s
+• Sportarten sind freiwillig: Beim Skifahren zählt der Lift nicht mit, beim Skateboarden siehst du deinen besten Push
+• Vibriert bei einem neuen Maximum oder über einem Tempo, das du festlegst
+• Endet von selbst nach langem Stillstand oder nach einer Zeit, die du wählst
+
+GPS läuft nur zwischen Start und Stopp. Kein Konto, keine Werbung, kein Tracking. Deine Messungen bleiben auf deinen Geräten und in deinem eigenen Google-Backup.
+
+Der Quellcode ist offen: github.com/jnbp/speedwave
+
+Ab Android 12 und Wear OS 4. Behalte bitte die Straße im Blick: GPS-Tempo kann etwas abweichen und ersetzt nicht den Tacho eines Fahrzeugs.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_text">Messung starten und dein letztes Maximum sehen</string>
+    <string name="complication_label">Tempo: Maximum</string>
+    <string name="done">Fertig</string>
+    <string name="runs">Fahrten</string>
+    <string name="complication_live">Tempo: aktuell</string>
+    <string name="history">Fahrten</string>
+</resources>

@@ -1,0 +1,5 @@
+The first version of Speedwave for the watch.
+• Live speed as a dial, number, curve or the line of your route
+• Measures with or without the phone
+• Tile, complications and always-on display
+• All settings on the watch, too

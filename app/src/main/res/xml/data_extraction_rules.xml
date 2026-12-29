@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and sessions go into the user's own Google backup and to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="settings.txt" />
+        <include domain="file" path="sessions/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="settings.txt" />
+        <include domain="file" path="sessions/" />
+    </device-transfer>
+</data-extraction-rules>

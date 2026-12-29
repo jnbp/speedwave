@@ -1,0 +1,32 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.apk
+*.aab
+*.hprof
+
+# Keys, never committed
+*.keystore
+*.jks
+*.pem
+keystore.properties
+secrets.properties
+*service-account*.json
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+
+# Written by the install script
+install.log
+
+# Python and pictures
+__pycache__/
+raw/
+screenshots/
+dist/

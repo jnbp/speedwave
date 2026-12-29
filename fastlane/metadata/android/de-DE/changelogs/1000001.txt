@@ -1,0 +1,5 @@
+Die erste Version von Speedwave für die Uhr.
+• Tempo live als Tacho, Zahl, Kurve oder als Linie deiner Strecke
+• Misst mit oder ohne Handy
+• Kachel, Komplikationen und Always-on-Anzeige
+• Alle Einstellungen auch auf der Uhr

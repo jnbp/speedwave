@@ -1,0 +1,30 @@
+Press start, go, and see how fast you are: on the bike, on a board, on skis, on foot or in the car.
+
+LIVE
+• Dial, big number, speed curve or map
+• Maximum, average with and without breaks, distance and time
+• The curve compares your current run with your fastest one
+• Widgets, quick settings tile and a live notification
+
+PHONE AND WATCH
+• Both show the same measurement: start on one, stop on the other
+• The watch also measures without the phone
+• Watch tile, complications and an always-on display with the value you choose
+
+AFTERWARDS
+• Every run between two stops with its own maximum
+• Your best for each activity and your year at a glance
+• A picture to share, or the whole ride as a GPX file
+
+JUST AS YOU LIKE
+• Dial with a rotating scale, an arc or a needle, in the colours of your wallpaper
+• km/h, mph or m/s
+• Activities are optional: skiing leaves out the lift, skateboarding shows your best push
+• Vibrates at a new maximum or above a speed you set
+• Ends by itself after a long standstill or a time you choose
+
+GPS runs only between start and stop. No account, no ads, no tracking. Your rides stay on your devices and in your own Google backup.
+
+The code is open source: github.com/jnbp/speedwave
+
+For Android 12 and Wear OS 4 or later. Please keep your eyes on the road: GPS speed can be off by a little and does not replace the speedometer of a vehicle.

@@ -1,0 +1,99 @@
+# Takes the pictures for Google Play, the README and the website on emulators, in English and
+# German: the real app on a made-up ride. Started by hand (Actions > Screenshots > Run workflow).
+# The pictures are attached to the run and pushed to the branch store-pictures, from where they
+# are merged after a look at them.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  take:
+    name: ${{ matrix.device }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: phone, module: app, api: 35, target: google_apis, profile: pixel_7 }
+          - { device: watch, module: wear, api: 34, target: android-wear, profile: wearos_large_round }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # The release variant: without the test button that debug builds show.
+      - name: Build
+        run: ./gradlew --no-daemon :${{ matrix.module }}:assembleStaging
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          script: python3 tools/store/screenshots.py ${{ matrix.device }} ${{ matrix.module }}/build/outputs/apk/staging/${{ matrix.module }}-staging.apk raw
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: raw-${{ matrix.device }}
+          path: raw
+          retention-days: 30
+
+  frame:
+    name: Add captions and push
+    needs: take
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: raw-phone
+          path: raw/phone
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: raw-watch
+          path: raw/watch
+
+      - name: Store pictures, README and website
+        run: |
+          python3 -m pip install -q pillow
+          python3 tools/store/frame.py raw
+          python3 tools/site.py
+
+      - name: Push them to the branch store-pictures
+        run: |
+          set -eu
+          git config user.name jnbp
+          git config user.email 50960701+jnbp@users.noreply.github.com
+          git checkout -B store-pictures
+          git add README.md fastlane docs/images web
+          git diff --cached --quiet && exit 0
+          git commit -m "Update the store pictures"
+          git push --force origin store-pictures
