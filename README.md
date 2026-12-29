@@ -103,7 +103,7 @@ Open the folder in Android Studio and run `app` on the phone or `wear` on the wa
 
 On a Mac, a double-click on `tools/install-on-mac.command` builds both apps and installs them on the connected devices.
 
-You do not need a computer for it: every push to `main` and every pull request builds both apps on GitHub, and the APKs are attached to the [run](https://github.com/jnbp/speedwave/actions/workflows/build.yml). A version tag builds the signed release as a draft, see [docs/release.md](docs/release.md).
+You do not need a computer for it: every push to `main` and every pull request builds both apps on GitHub, and the APKs are attached to the [run](https://github.com/jnbp/speedwave/actions/workflows/build.yml). The workflow **Release** builds the signed APKs as a draft release, see [docs/release.md](docs/release.md).
 
 **Self-test:** tap the version text at the end of the settings seven times. A made-up ride of 78 seconds runs through everything but the receiver, and a report shows whether the numbers came out right.
 
