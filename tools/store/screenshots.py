@@ -146,12 +146,13 @@ def phone(apk, out):
     shell("settings put global hide_error_dialogs 1")
     time.sleep(40)
     shell("settings put global sysui_demo_allowed 1")
-    for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false", "clock -e hhmm 1008", "status -e location hide"):
-        shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
     for locale, values in LOCALES.items():
         text = strings("app", values)
         folder = os.path.join(out, locale)
         prepare(apk, folder, locale)
+        # A tidy status bar. Again for every language: a change of the network brings back the real one.
+        for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false", "clock -e hhmm 1008", "status -e location hide"):
+            shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
         seed({"profile": "bike"})
         shell("cmd uimode night no")
         open_app(".MainActivity", text["start"])
@@ -161,15 +162,12 @@ def phone(apk, out):
             time.sleep(100)
             save(folder, "1_dial")
             # Found once: they stay where they are.
-            spots = {name: find(text[name]) for name in ("view_dial", "view_curve", "view_map", "stop")}
+            spots = {name: find(text[name]) for name in ("view_dial", "view_curve", "stop")}
             if None in spots.values():
                 raise SystemExit(f"Not on screen: {spots}")
             press(spots["view_curve"])
             time.sleep(2)
             save(folder, "2_curve")
-            press(spots["view_map"])
-            time.sleep(15)
-            save(folder, "3_map")
             shell("cmd uimode night yes")
             time.sleep(4)
             press(spots["view_dial"])
@@ -185,6 +183,9 @@ def phone(apk, out):
         shell(f"input tap {width // 2} {int(height * 0.29)}")
         time.sleep(4)
         save(folder, "4_result")
+        tap(text["view_map"])
+        time.sleep(20)
+        save(folder, "3_map")
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1)
         tap(text["review"])

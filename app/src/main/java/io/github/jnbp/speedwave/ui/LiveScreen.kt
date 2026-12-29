@@ -140,7 +140,8 @@ private fun Stage(
             Text(
                 format.live(state.speed),
                 style = numberStyle(76.sp),
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
+                // Above the credit of the map.
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 38.dp)
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), RoundedCornerShape(28.dp)).padding(horizontal = 20.dp, vertical = 6.dp),
             )
         }
