@@ -126,15 +126,25 @@ def seed(settings):
     shell(f"chown -R {owner}:{owner} {home} && restorecon -R {home}")
 
 
-def open_app(activity):
-    shell(f"am force-stop {APP}")
-    shell(f"am start -W -n {APP}/{activity}")
-    time.sleep(6)
+def open_app(activity, sign):
+    """Starts the app anew until [sign] is on the screen: a young emulator likes to put windows of its own on top."""
+    for _ in range(6):
+        shell(f"am force-stop {APP}")
+        shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard", must=False)
+        shell(f"am start -W -n {APP}/{activity}")
+        time.sleep(8)
+        if find(sign, tries=3):
+            return
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(10)
+    raise SystemExit(f"The app does not show: {sign}")
 
 
 def phone(apk, out):
     adb("root")
     adb("wait-for-device")
+    shell("settings put global hide_error_dialogs 1")
+    time.sleep(40)
     shell("settings put global sysui_demo_allowed 1")
     for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false", "clock -e hhmm 1008", "status -e location hide"):
         shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
@@ -144,7 +154,7 @@ def phone(apk, out):
         prepare(apk, folder, locale)
         seed({"profile": "bike"})
         shell("cmd uimode night no")
-        open_app(".MainActivity")
+        open_app(".MainActivity", text["start"])
         save(folder, "5_history")
         with Ride():
             tap(text["start"])
@@ -183,13 +193,14 @@ def phone(apk, out):
 
 
 def watch(apk, out):
-    shell("svc power stayon true; settings put system screen_off_timeout 1800000", must=False)
+    # Off the charger, or its screen covers the app.
+    shell("dumpsys battery unplug; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1", must=False)
+    time.sleep(40)
     for locale, values in LOCALES.items():
         text = strings("wear", values)
         folder = os.path.join(out, locale)
         prepare(apk, folder, locale)
-        shell("input keyevent KEYCODE_WAKEUP")
-        open_app(".wear.MainActivity")
+        open_app(".wear.MainActivity", text["start"])
         width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
 
         def next_page():
