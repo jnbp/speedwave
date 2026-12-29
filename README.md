@@ -23,7 +23,12 @@
 
 Speedwave measures your speed with GPS, on the bike, on a board, on skis, on foot or in the car. Phone and watch show the same measurement, and each of them can also measure alone.
 
-<!-- pictures --><!-- /pictures -->
+<!-- pictures -->
+<table>
+<tr><td align="center"><img src="docs/images/app/1_dial.png" width="190" alt="Your speed at a glance"></td><td align="center"><img src="docs/images/app/2_curve.png" width="190" alt="Race your fastest run"></td><td align="center"><img src="docs/images/app/3_map.png" width="190" alt="See where you rode"></td><td align="center"><img src="docs/images/app/4_result.png" width="190" alt="Every run, side by side"></td></tr>
+<tr><td align="center"><img src="docs/images/app/watch_1_dial.png" width="190" alt="Dial on the watch"></td><td align="center"><img src="docs/images/app/watch_2_number.png" width="190" alt="Number on the watch"></td><td align="center"><img src="docs/images/app/watch_3_curve.png" width="190" alt="Curve on the watch"></td><td align="center"><img src="docs/images/app/watch_4_map.png" width="190" alt="Map on the watch"></td></tr>
+</table>
+<!-- /pictures -->
 
 > [!NOTE]
 > Version 0.1.0 is an early version. It has been tried on emulators, and tests on real rides are still to come; see the [roadmap](#roadmap).
