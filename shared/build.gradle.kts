@@ -26,6 +26,8 @@ dependencies {
     api(libs.kotlinx.coroutines.android)
     api(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.wear.remote.interactions)
+    implementation(libs.guava.listenablefuture)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)

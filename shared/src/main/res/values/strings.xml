@@ -113,4 +113,13 @@
     <string name="start_for">Start for %1$s</string>
     <string name="quick_start">Start from tile and widget</string>
     <string name="until">until %1$s</string>
+    <string name="offer_phone">Speedwave is also there for your phone.</string>
+    <string name="offer_watch">Speedwave is also there for your watch.</string>
+    <string name="get_on_phone">Get it on the phone</string>
+    <string name="get_on_watch">Get it on the watch</string>
+    <string name="not_now">Not now</string>
+    <string name="look_phone">Go on on your phone.</string>
+    <string name="look_watch">Go on on your watch.</string>
+    <string name="offer_failed">That did not work. Look for Speedwave in Google Play there.</string>
+    <string name="ok">OK</string>
 </resources>

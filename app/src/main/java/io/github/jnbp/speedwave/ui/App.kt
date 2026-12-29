@@ -42,6 +42,7 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jnbp.speedwave.R
 import io.github.jnbp.speedwave.core.Settings
+import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Recorder
 import io.github.jnbp.speedwave.shared.SelfTest
 import io.github.jnbp.speedwave.shared.Store
@@ -123,6 +124,7 @@ fun App(asked: MutableStateFlow<Wish?>) {
     }
     BackHandler(enabled = page != HOME && page != LIVE) { page = if (page == LICENSES) SETTINGS else if (live != null) LIVE else HOME }
 
+    LaunchedEffect(Unit) { OtherDevice.look(context, onWatch = false) }
     val report by SelfTest.report.collectAsStateWithLifecycle()
     report?.let {
         BackHandler { SelfTest.close(kept = false) }

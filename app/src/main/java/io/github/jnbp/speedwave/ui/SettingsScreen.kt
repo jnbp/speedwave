@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jnbp.speedwave.R
 import io.github.jnbp.speedwave.core.DialStyle
 import io.github.jnbp.speedwave.core.Metric
@@ -48,6 +49,7 @@ import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.SpeedUnit
+import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Store
 import io.github.jnbp.speedwave.shared.label
 import io.github.jnbp.speedwave.shared.limitText
@@ -138,7 +140,13 @@ fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Uni
                 },
             )
             val links = LocalUriHandler.current
+            val offer by OtherDevice.offer.collectAsStateWithLifecycle()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (offer != OtherDevice.Offer.None) {
+                    TextButton(onClick = { OtherDevice.open(context) }) {
+                        Text(stringResource(if (offer == OtherDevice.Offer.Opened) S.string.look_watch else S.string.get_on_watch), fontSize = 16.sp)
+                    }
+                }
                 TextButton(onClick = { runCatching { links.openUri(SOURCE) } }) { Text(stringResource(R.string.source_code), fontSize = 16.sp) }
                 val privacy = stringResource(R.string.privacy_url)
                 TextButton(onClick = { runCatching { links.openUri(privacy) } }) { Text(stringResource(R.string.privacy), fontSize = 16.sp) }

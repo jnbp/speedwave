@@ -55,6 +55,7 @@ import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.shared.Entry
 import io.github.jnbp.speedwave.shared.MiniChart
+import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Speedwave
 import io.github.jnbp.speedwave.shared.Store
 import io.github.jnbp.speedwave.shared.label
@@ -95,6 +96,9 @@ fun HomeScreen(settings: Settings, onStart: () -> Unit, onOpen: (String) -> Unit
                 Icon(painterResource(R.drawable.ic_settings), stringResource(S.string.settings))
             }
         }
+        val offer by OtherDevice.offer.collectAsStateWithLifecycle()
+        val declined by OtherDevice.declined.collectAsStateWithLifecycle()
+        if (offer != OtherDevice.Offer.None && !declined) WatchOffer(offer)
         val entries = history
         if (entries != null && entries.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
@@ -176,6 +180,34 @@ fun HomeScreen(settings: Settings, onStart: () -> Unit, onOpen: (String) -> Unit
                         colors = ButtonDefaults.buttonColors(containerColor = ground.key, contentColor = ground.onKey),
                     ) { Text(stringResource(S.string.start), fontSize = 32.sp, fontWeight = FontWeight.SemiBold) }
                 }
+            }
+        }
+    }
+}
+
+/** A watch without Speedwave is connected. Shown until "not now". */
+@Composable
+private fun WatchOffer(offer: OtherDevice.Offer) {
+    val context = LocalContext.current
+    val asking = offer == OtherDevice.Offer.Missing
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+    ) {
+        Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 6.dp)) {
+            Text(
+                stringResource(
+                    when (offer) {
+                        OtherDevice.Offer.Opened -> S.string.look_watch
+                        OtherDevice.Offer.Failed -> S.string.offer_failed
+                        else -> S.string.offer_watch
+                    },
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { OtherDevice.decline(context) }) { Text(stringResource(if (asking) S.string.not_now else S.string.ok), fontSize = 16.sp) }
+                if (asking) TextButton(onClick = { OtherDevice.open(context) }) { Text(stringResource(S.string.get_on_watch), fontSize = 16.sp) }
             }
         }
     }

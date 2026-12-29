@@ -113,4 +113,13 @@
     <string name="start_for">Start für %1$s</string>
     <string name="quick_start">Start über Kachel und Widget</string>
     <string name="until">bis %1$s</string>
+    <string name="offer_phone">Speedwave gibt es auch für dein Handy.</string>
+    <string name="offer_watch">Speedwave gibt es auch für deine Uhr.</string>
+    <string name="get_on_phone">Aufs Handy holen</string>
+    <string name="get_on_watch">Auf die Uhr holen</string>
+    <string name="not_now">Nicht jetzt</string>
+    <string name="look_phone">Weiter geht es auf deinem Handy.</string>
+    <string name="look_watch">Weiter geht es auf deiner Uhr.</string>
+    <string name="offer_failed">Das hat nicht geklappt. Suche dort bei Google Play nach Speedwave.</string>
+    <string name="ok">OK</string>
 </resources>

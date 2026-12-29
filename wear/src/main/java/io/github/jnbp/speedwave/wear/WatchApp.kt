@@ -82,6 +82,7 @@ import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.scaleEnd
 import io.github.jnbp.speedwave.shared.Dial
 import io.github.jnbp.speedwave.shared.Link
+import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.OutlineChart
 import io.github.jnbp.speedwave.shared.Recorder
 import io.github.jnbp.speedwave.shared.RunChart
@@ -170,6 +171,9 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
             Recorder.finished.value = null
         }
     }
+    LaunchedEffect(Unit) { OtherDevice.look(context, onWatch = true) }
+    val offer by OtherDevice.offer.collectAsStateWithLifecycle()
+    val declined by OtherDevice.declined.collectAsStateWithLifecycle()
     // Dimmed, one look a minute is enough; that saves working the values out every second.
     val looking = !ambient || settings.ambient == Metric.Speed
     LifecycleStartEffect(looking) {
@@ -212,8 +216,40 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
             page == DURATION -> WheelPage(S.string.how_long, Settings.LIMIT_CHOICES, settings.limitMinutes, { limitText(context.resources, it) }, S.string.start) { start(forMinutes = it) }
             page == HISTORY -> HistoryPage(settings, onScrolled = { scrolled = it }) { page = RESULT + it }
             page.startsWith(RESULT) -> ResultPage(page.removePrefix(RESULT), settings, onScrolled = { scrolled = it }) { page = if (live != null) LIVE else START }
+            offer != OtherDevice.Offer.None && !declined && !denied -> PhoneOffer(offer)
             else -> StartPage(settings, denied, onStart = { if (settings.askDuration) page = DURATION else start() }, onLimit = { page = LIMIT }, onHistory = { page = HISTORY }, onSettings = { page = SETTINGS })
         }
+    }
+}
+
+/** The phone has no Speedwave. Shown until "not now"; the watch measures without it, too. */
+@Composable
+private fun PhoneOffer(offer: OtherDevice.Offer) {
+    val context = LocalContext.current
+    val asking = offer == OtherDevice.Offer.Missing
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val h = maxHeight
+        Column(Modifier.padding(top = h * 0.2f, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                stringResource(
+                    when (offer) {
+                        OtherDevice.Offer.Opened -> S.string.look_phone
+                        OtherDevice.Offer.Failed -> S.string.offer_failed
+                        else -> S.string.offer_phone
+                    },
+                ),
+                fontSize = 15.sp, textAlign = TextAlign.Center,
+            )
+            if (asking) {
+                Button(onClick = { OtherDevice.open(context) }, modifier = Modifier.padding(top = 10.dp).fillMaxWidth()) {
+                    Text(stringResource(S.string.get_on_phone), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+        EdgeButton(
+            onClick = { OtherDevice.decline(context) }, buttonSize = EdgeButtonSize.Small, colors = ButtonDefaults.filledTonalButtonColors(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) { Text(stringResource(if (asking) S.string.not_now else S.string.ok)) }
     }
 }
 

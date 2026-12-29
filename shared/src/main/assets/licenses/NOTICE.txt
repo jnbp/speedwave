@@ -11,7 +11,7 @@ Third-party components
 
 Libraries
   Kotlin, kotlinx.coroutines, AndroidX/Jetpack (Compose, Activity, Core, Lifecycle,
-  Glance, Wear Compose, Tiles, ProtoLayout, Ongoing Activity, complication data
+  Glance, Wear Compose, Tiles, ProtoLayout, Ongoing Activity, Remote Interactions, complication data
   sources), Guava ListenableFuture, MapLibre Java (GeoJSON, Turf), OkHttp, Okio,
   Gson, Timber: Apache License 2.0.
   Protocol Buffers: BSD-3-Clause.

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
@@ -44,6 +45,7 @@ import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.SpeedUnit
+import io.github.jnbp.speedwave.shared.OtherDevice
 import io.github.jnbp.speedwave.shared.Speedwave
 import io.github.jnbp.speedwave.shared.Store
 import io.github.jnbp.speedwave.shared.label
@@ -62,6 +64,8 @@ fun SettingsPage(settings: Settings, list: ScalingLazyListState, onScrolled: (Bo
     val resources = LocalContext.current.resources
     val on = stringResource(S.string.on)
     val off = stringResource(S.string.off)
+    val context = LocalContext.current
+    val offer by OtherDevice.offer.collectAsStateWithLifecycle()
     Scrolled(list, onScrolled)
     ScreenScaffold(scrollState = list) { padding ->
         ScalingLazyColumn(state = list, autoCentering = null, contentPadding = padding, modifier = Modifier.fillMaxSize()) {
@@ -82,6 +86,7 @@ fun SettingsPage(settings: Settings, list: ScalingLazyListState, onScrolled: (Bo
             row(S.string.always_big, { stringResource(settings.ambient.label) }) { onOpen(Setting.AlwaysBig) }
             row(S.string.always_small, { settings.ambientSmall.map { stringResource(it.label) }.joinToString(", ").ifEmpty { off } }) { onOpen(Setting.AlwaysSmall) }
             row(S.string.devices, { null }) { onOpen(Setting.Devices) }
+            if (offer != OtherDevice.Offer.None) row(S.string.get_on_phone, { if (offer == OtherDevice.Offer.Opened) stringResource(S.string.look_phone) else null }) { OtherDevice.open(context) }
             item {
                 val context = LocalContext.current
                 var taps by remember { mutableIntStateOf(0) }
