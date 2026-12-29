@@ -127,6 +127,6 @@
     <string name="next">Weiter</string>
     <string name="lets_go">Los geht’s</string>
     <string name="backup">Google-Backup</string>
-    <string name="backup_last">Zuletzt gesichert: %1$s</string>
-    <string name="backup_never">Noch nicht gesichert</string>
+    <string name="backup_last">Zuletzt ans Backup übergeben: %1$s</string>
+    <string name="backup_never">Noch nicht ans Backup übergeben</string>
 </resources>

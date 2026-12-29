@@ -1,7 +1,11 @@
 package io.github.jnbp.speedwave.wear
 
 import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.BatteryManager
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -128,6 +133,8 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
     val request by asked.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(if (DeviceNotes.introSeen(context)) START else INTRO) }
     var denied by remember { mutableStateOf(false) }
+    // Android does not ask any more: only its settings can allow it.
+    var blocked by remember { mutableStateOf(false) }
     var testNext by remember { mutableStateOf(false) }
     var joinId by remember { mutableStateOf<String?>(null) }
     var minutes by remember { mutableIntStateOf(0) }
@@ -137,6 +144,7 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
         val test = testNext
         testNext = false
         denied = !Recorder.hasPermission(context)
+        blocked = denied && (context as? Activity)?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) } == false
         if (!denied) if (test) SelfTest.start(context) else Recorder.start(context, joinId, minutes = minutes)
     }
 
@@ -182,6 +190,12 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
         if (looking) Recorder.viewers++
         onStopOrDispose { if (looking) Recorder.viewers-- }
     }
+    // Back from the system settings with the permission.
+    LifecycleStartEffect(Unit) {
+        if (Recorder.hasPermission(context)) denied = false
+        onStopOrDispose { }
+    }
+    BackHandler(enabled = page == START && denied) { denied = false }
     BackHandler(enabled = page != START && page != LIVE && page != INTRO) {
         page = if (page.startsWith(SETTING)) SETTINGS else if (live != null) LIVE else START
     }
@@ -223,7 +237,18 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
             page == HISTORY -> HistoryPage(settings, onScrolled = { scrolled = it }) { page = RESULT + it }
             page.startsWith(RESULT) -> ResultPage(page.removePrefix(RESULT), settings, onScrolled = { scrolled = it }) { page = if (live != null) LIVE else START }
             offer != OtherDevice.Offer.None && !declined && !denied -> PhoneOffer(offer)
-            else -> StartPage(settings, denied, onStart = { if (settings.askDuration) page = DURATION else start() }, onLimit = { page = LIMIT }, onHistory = { page = HISTORY }, onSettings = { page = SETTINGS })
+            else -> StartPage(
+                settings, denied,
+                onStart = {
+                    when {
+                        denied && blocked -> runCatching {
+                            context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                        }
+                        settings.askDuration -> page = DURATION
+                        else -> start()
+                    }
+                },
+                onLimit = { page = LIMIT }, onHistory = { page = HISTORY }, onSettings = { page = SETTINGS })
         }
     }
 }

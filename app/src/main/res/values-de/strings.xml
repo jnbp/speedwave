@@ -45,7 +45,7 @@
     <string name="intro_location_text">Damit misst Speedwave dein Tempo, nur zwischen Start und Stopp.</string>
     <string name="intro_notice">Benachrichtigung</string>
     <string name="intro_notice_text">Zeigt dein Tempo, während du andere Apps nutzt, und hat einen Stopp-Knopf.</string>
-    <string name="intro_ready">Alles dabei</string>
+    <string name="intro_ready">Alles bereit</string>
     <string name="intro_watch">Uhr</string>
     <string name="intro_watch_connected">%1$s verbunden</string>
     <string name="intro_watch_none">Speedwave gibt es auch für Uhren mit Wear OS.</string>

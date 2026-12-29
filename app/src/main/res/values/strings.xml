@@ -49,7 +49,7 @@
     <string name="intro_ready">All set</string>
     <string name="intro_watch">Watch</string>
     <string name="intro_watch_connected">%1$s connected</string>
-    <string name="intro_watch_none">Speedwave is also there for watches with Wear OS.</string>
+    <string name="intro_watch_none">Speedwave is also available for watches with Wear OS.</string>
     <string name="intro_watch_missing">Speedwave is still missing there. The watch also measures without the phone.</string>
     <string name="intro_watch_there">Speedwave is there, too. Both show the same measurement.</string>
     <string name="intro_backup_text">Android saves your rides and settings in your Google account if its backup is on. You will find it in the settings.</string>

@@ -75,7 +75,7 @@ fun IntroScreen(settings: Settings, onDone: () -> Unit) {
     }
     fun finish() {
         // Whoever saw the offer for the watch here does not need it again on the start page.
-        if (pager.currentPage == PAGES - 1) OtherDevice.decline(context)
+        if (pager.currentPage == PAGES - 1 && OtherDevice.offer.value != OtherDevice.Offer.None) OtherDevice.decline(context)
         onDone()
     }
     // Whatever the answer is: the start button asks again when it has to.

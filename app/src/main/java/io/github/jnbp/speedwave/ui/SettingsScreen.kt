@@ -156,7 +156,16 @@ fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Uni
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (offer != OtherDevice.Offer.None) {
                     TextButton(onClick = { OtherDevice.open(context) }) {
-                        Text(stringResource(if (offer == OtherDevice.Offer.Opened) S.string.look_watch else S.string.get_on_watch), fontSize = 16.sp)
+                        Text(
+                            stringResource(
+                                when (offer) {
+                                    OtherDevice.Offer.Opened -> S.string.look_watch
+                                    OtherDevice.Offer.Failed -> S.string.offer_failed
+                                    else -> S.string.get_on_watch
+                                },
+                            ),
+                            fontSize = 16.sp,
+                        )
                     }
                 }
                 TextButton(onClick = { runCatching { links.openUri(SOURCE) } }) { Text(stringResource(R.string.source_code), fontSize = 16.sp) }

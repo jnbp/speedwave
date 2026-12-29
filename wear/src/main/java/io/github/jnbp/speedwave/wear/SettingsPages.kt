@@ -88,7 +88,13 @@ fun SettingsPage(settings: Settings, list: ScalingLazyListState, onScrolled: (Bo
             row(S.string.always_big, { stringResource(settings.ambient.label) }) { onOpen(Setting.AlwaysBig) }
             row(S.string.always_small, { settings.ambientSmall.map { stringResource(it.label) }.joinToString(", ").ifEmpty { off } }) { onOpen(Setting.AlwaysSmall) }
             row(S.string.devices, { null }) { onOpen(Setting.Devices) }
-            if (offer != OtherDevice.Offer.None) row(S.string.get_on_phone, { if (offer == OtherDevice.Offer.Opened) stringResource(S.string.look_phone) else null }) { OtherDevice.open(context) }
+            if (offer != OtherDevice.Offer.None) row(S.string.get_on_phone, {
+                when (offer) {
+                    OtherDevice.Offer.Opened -> stringResource(S.string.look_phone)
+                    OtherDevice.Offer.Failed -> stringResource(S.string.offer_failed)
+                    else -> null
+                }
+            }) { OtherDevice.open(context) }
             item {
                 // Nothing to tap: the system does it by itself.
                 val saved = remember { DeviceNotes.lastBackup(context) }

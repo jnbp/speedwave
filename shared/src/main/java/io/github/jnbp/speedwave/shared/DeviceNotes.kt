@@ -22,7 +22,10 @@ object DeviceNotes {
 
     fun setIntroSeen(context: Context) = of(context).edit().putBoolean(INTRO, true).apply()
 
-    /** When Android last took the app's data for a backup: "Today, 03:12". Null before the first time. */
+    /**
+     * When Android last took the app's data for a backup: "Today, 03:12". Null before the first time.
+     * Android does not tell apps whether the upload worked, so the texts must not promise that.
+     */
     fun lastBackup(context: Context): String? = of(context).getLong(BACKUP, 0L).takeIf { it > 0L }?.let {
         DateUtils.getRelativeDateTimeString(context, it, DateUtils.DAY_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
     }
