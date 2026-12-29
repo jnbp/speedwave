@@ -7,6 +7,7 @@ Everything is built on GitHub. No computer is needed once the keys are set up.
 | `build.yml` | on every push to `main`, on pull requests, or by hand | tests, phone and watch APK attached to the run |
 | `screenshots.yml` | by hand | store pictures of the app in English and German, attached to the run, and pushed to the branch `store-pictures` |
 | `pages.yml` | when `web` changes on `main` | the website. Its pages come from `tools/site.py`; run it after a change of the texts |
+| `listing.yml` | by hand on `main` | texts and pictures of the store entry on Google Play, from `fastlane/metadata/android` |
 | `release.yml` | by hand on `main`, and when a version tag appears | signed APKs with checksums on a draft release, and drafts on Google Play if its secrets exist |
 
 ## A new version

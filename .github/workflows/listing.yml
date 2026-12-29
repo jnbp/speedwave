@@ -1,0 +1,35 @@
+# Puts the texts and pictures in fastlane/metadata/android into the store entry on Google Play.
+# Started by hand on main (Actions > Store entry > Run workflow). It does not publish the app.
+name: Store entry
+
+on:
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Also if Google Play sends the change for review by itself
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listing
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Upload texts and pictures
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          SEND: ${{ inputs.send }}
+        run: |
+          set -eu
+          if [ "$SEND" = true ]; then flag=--send; else flag=; fi
+          python3 tools/play_listing.py --package io.github.jnbp.speedwave $flag
