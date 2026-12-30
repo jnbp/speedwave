@@ -1,0 +1,254 @@
+{
+"sprint": [
+"Sprint:",
+"Sprint",
+true,
+0.55,
+0
+],
+"one_km": [
+"Ein Kilometer.",
+"Ein Kilometer.",
+true,
+1.06,
+0
+],
+"one_hour": [
+"Eine Stunde.",
+"Eine Stunde.",
+true,
+0.95,
+0
+],
+"n0": [
+"Null.",
+"Null.",
+true,
+0.48,
+0
+],
+"n8": [
+"Acht.",
+"8",
+true,
+0.37,
+0
+],
+"n16": [
+"Sechzehn.",
+"16",
+true,
+0.79,
+0
+],
+"n24": [
+"Vierundzwanzig.",
+"24",
+true,
+1.03,
+0
+],
+"n32": [
+"Zweiunddreißig.",
+"32",
+true,
+1.2,
+0
+],
+"n40": [
+"Vierzig.",
+"40",
+true,
+0.6,
+3
+],
+"n48": [
+"Achtundvierzig.",
+"48.",
+true,
+1.05,
+0
+],
+"n56": [
+"Sechsundfünfzig.",
+"56",
+true,
+1.35,
+0
+],
+"n64": [
+"Vierundsechzig.",
+"64",
+true,
+1.02,
+0
+],
+"n72": [
+"Zweiundsiebzig.",
+"72.",
+true,
+1.15,
+0
+],
+"n80": [
+"Achtzig.",
+"80.",
+true,
+0.59,
+0
+],
+"n88": [
+"Achtundachtzig.",
+"88.",
+true,
+1.03,
+0
+],
+"n96": [
+"Sechsundneunzig.",
+"96.",
+true,
+1.44,
+0
+],
+"n104": [
+"Einhundertvier.",
+"104.",
+true,
+1.1,
+0
+],
+"n112": [
+"Einhundertzwölf.",
+"112",
+true,
+1.12,
+0
+],
+"n120": [
+"Einhundertzwanzig.",
+"120.",
+true,
+1.05,
+0
+],
+"n128": [
+"Einhundertachtundzwanzig.",
+"128.",
+true,
+1.61,
+0
+],
+"n136": [
+"Einhundertsechsunddreißig.",
+"136.",
+true,
+1.71,
+0
+],
+"n144": [
+"Einhundertvierundvierzig.",
+"144.",
+true,
+1.52,
+0
+],
+"n152": [
+"Einhundertzweiundfünfzig.",
+"152",
+true,
+1.65,
+0
+],
+"n160": [
+"Einhundertsechzig.",
+"160.",
+true,
+1.23,
+0
+],
+"n168": [
+"Einhundertachtundsechzig.",
+"168.",
+true,
+1.61,
+0
+],
+"n176": [
+"Einhundertsechsundsiebzig.",
+"176.",
+true,
+1.55,
+0
+],
+"n184": [
+"Einhundertvierundachtzig.",
+"184.",
+true,
+1.53,
+0
+],
+"n192": [
+"Einhundertzweiundneunzig.",
+"192",
+true,
+1.66,
+0
+],
+"n200": [
+"Zweihundert.",
+"200.",
+true,
+0.84,
+0
+],
+"n208": [
+"Zweihundertacht.",
+"208.",
+true,
+0.94,
+0
+],
+"n216": [
+"Zweihundertsechzehn.",
+"216.",
+true,
+1.27,
+0
+],
+"n224": [
+"Zweihundertvierundzwanzig.",
+"224.",
+true,
+1.54,
+0
+],
+"n232": [
+"Zweihundertzweiunddreißig.",
+"232.",
+true,
+1.49,
+0
+],
+"n240": [
+"Zweihundertvierzig.",
+"240.",
+true,
+1.2,
+0
+],
+"n248": [
+"Zweihundertachtundvierzig.",
+"248.",
+true,
+1.61,
+0
+],
+"p5": [
+"Komma fünf.",
+"Komma 5",
+true,
+0.83,
+4
+]
+}

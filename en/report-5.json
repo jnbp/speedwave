@@ -1,0 +1,254 @@
+{
+"lap": [
+"Lap:",
+"Lap.",
+true,
+0.43,
+0
+],
+"average": [
+"Average:",
+"Average.",
+true,
+0.56,
+0
+],
+"seconds": [
+"Seconds.",
+"Seconds",
+true,
+0.62,
+0
+],
+"battery_stop": [
+"Battery low. Saving your recording.",
+"battery low. Saving your recording.",
+true,
+2.55,
+0
+],
+"n6": [
+"Six.",
+"Six.",
+true,
+0.56,
+0
+],
+"n14": [
+"Fourteen.",
+"14.",
+true,
+0.73,
+0
+],
+"n22": [
+"Twenty-two.",
+"22.",
+true,
+0.75,
+0
+],
+"n30": [
+"Thirty.",
+"30.",
+true,
+0.46,
+0
+],
+"n38": [
+"Thirty-eight.",
+"38.",
+true,
+0.67,
+0
+],
+"n46": [
+"Forty-six.",
+"46.",
+true,
+0.83,
+0
+],
+"n54": [
+"Fifty-four.",
+"54.",
+true,
+0.77,
+0
+],
+"n62": [
+"Sixty-two.",
+"62.",
+true,
+0.88,
+0
+],
+"n70": [
+"Seventy.",
+"70.",
+true,
+0.67,
+0
+],
+"n78": [
+"Seventy-eight.",
+"78.",
+true,
+0.9,
+0
+],
+"n86": [
+"Eighty-six.",
+"86",
+true,
+0.78,
+0
+],
+"n94": [
+"Ninety-four.",
+"Ninety-four.",
+true,
+0.81,
+0
+],
+"n102": [
+"One hundred and two.",
+"One hundred and two.",
+true,
+1.13,
+0
+],
+"n110": [
+"One hundred and ten.",
+"110.",
+true,
+1.15,
+0
+],
+"n118": [
+"One hundred and eighteen.",
+"118.",
+true,
+1.35,
+0
+],
+"n126": [
+"One hundred and twenty-six.",
+"126.",
+true,
+1.6,
+0
+],
+"n134": [
+"One hundred and thirty-four.",
+"134.",
+true,
+1.49,
+0
+],
+"n142": [
+"One hundred and forty-two.",
+"142.",
+true,
+1.48,
+0
+],
+"n150": [
+"One hundred and fifty.",
+"One hundred and fifty.",
+true,
+1.2,
+0
+],
+"n158": [
+"One hundred and fifty-eight.",
+"158.",
+true,
+1.41,
+0
+],
+"n166": [
+"One hundred and sixty-six.",
+"166.",
+true,
+1.59,
+0
+],
+"n174": [
+"One hundred and seventy-four.",
+"174.",
+true,
+1.64,
+0
+],
+"n182": [
+"One hundred and eighty-two.",
+"182.",
+true,
+1.46,
+0
+],
+"n190": [
+"One hundred and ninety.",
+"One hundred and ninety.",
+true,
+1.3,
+0
+],
+"n198": [
+"One hundred and ninety-eight.",
+"One hundred and ninety eight.",
+true,
+1.41,
+0
+],
+"n206": [
+"Two hundred and six.",
+"206.",
+true,
+1.28,
+0
+],
+"n214": [
+"Two hundred and fourteen.",
+"214.",
+true,
+1.38,
+0
+],
+"n222": [
+"Two hundred and twenty-two.",
+"222.",
+true,
+1.42,
+0
+],
+"n230": [
+"Two hundred and thirty.",
+"230.",
+true,
+1.22,
+0
+],
+"n238": [
+"Two hundred and thirty-eight.",
+"238.",
+true,
+1.37,
+0
+],
+"n246": [
+"Two hundred and forty-six.",
+"246.",
+true,
+1.5,
+0
+],
+"p3": [
+"Point three.",
+"Point three.",
+true,
+0.74,
+0
+]
+}

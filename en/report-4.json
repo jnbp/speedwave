@@ -1,0 +1,254 @@
+{
+"run": [
+"Run:",
+"Run.",
+true,
+0.42,
+0
+],
+"battery": [
+"Battery:",
+"battery",
+true,
+0.54,
+0
+],
+"one_minute": [
+"One minute.",
+"One minute.",
+true,
+0.63,
+0
+],
+"ends_soon": [
+"Your time is almost up.",
+"Your time is almost up.",
+true,
+1.38,
+0
+],
+"n5": [
+"Five.",
+"5",
+true,
+0.55,
+0
+],
+"n13": [
+"Thirteen.",
+"13.",
+true,
+0.72,
+0
+],
+"n21": [
+"Twenty-one.",
+"21.",
+true,
+0.73,
+0
+],
+"n29": [
+"Twenty-nine.",
+"29.",
+true,
+0.78,
+0
+],
+"n37": [
+"Thirty-seven.",
+"37.",
+true,
+0.82,
+0
+],
+"n45": [
+"Forty-five.",
+"45.",
+true,
+0.73,
+0
+],
+"n53": [
+"Fifty-three.",
+"53.",
+true,
+0.79,
+0
+],
+"n61": [
+"Sixty-one.",
+"61.",
+true,
+0.77,
+0
+],
+"n69": [
+"Sixty-nine.",
+"Sixty-nine.",
+true,
+0.81,
+0
+],
+"n77": [
+"Seventy-seven.",
+"Seventy-seven",
+true,
+1.03,
+0
+],
+"n85": [
+"Eighty-five.",
+"85.",
+true,
+0.74,
+0
+],
+"n93": [
+"Ninety-three.",
+"93.",
+true,
+0.78,
+0
+],
+"n101": [
+"One hundred and one.",
+"One hundred and one.",
+true,
+1.08,
+0
+],
+"n109": [
+"One hundred and nine.",
+"109.",
+true,
+1.21,
+0
+],
+"n117": [
+"One hundred and seventeen.",
+"117.",
+true,
+1.43,
+0
+],
+"n125": [
+"One hundred and twenty-five.",
+"One hundred and twenty five.",
+true,
+1.52,
+0
+],
+"n133": [
+"One hundred and thirty-three.",
+"133.",
+true,
+1.49,
+0
+],
+"n141": [
+"One hundred and forty-one.",
+"141.",
+true,
+1.49,
+0
+],
+"n149": [
+"One hundred and forty-nine.",
+"149.",
+true,
+1.49,
+0
+],
+"n157": [
+"One hundred and fifty-seven.",
+"157.",
+true,
+1.65,
+0
+],
+"n165": [
+"One hundred and sixty-five.",
+"165.",
+true,
+1.6,
+0
+],
+"n173": [
+"One hundred and seventy-three.",
+"173.",
+true,
+1.59,
+0
+],
+"n181": [
+"One hundred and eighty-one.",
+"181.",
+true,
+1.45,
+0
+],
+"n189": [
+"One hundred and eighty-nine.",
+"189.",
+true,
+1.45,
+0
+],
+"n197": [
+"One hundred and ninety-seven.",
+"197.",
+true,
+1.44,
+0
+],
+"n205": [
+"Two hundred and five.",
+"205.",
+true,
+1.23,
+0
+],
+"n213": [
+"Two hundred and thirteen.",
+"213.",
+true,
+1.45,
+0
+],
+"n221": [
+"Two hundred and twenty-one.",
+"221.",
+true,
+1.43,
+0
+],
+"n229": [
+"Two hundred and twenty-nine.",
+"229.",
+true,
+1.3,
+0
+],
+"n237": [
+"Two hundred and thirty-seven.",
+"237.",
+true,
+1.43,
+0
+],
+"n245": [
+"Two hundred and forty-five.",
+"245.",
+true,
+1.47,
+0
+],
+"p2": [
+"Point two.",
+"Point two.",
+true,
+0.68,
+0
+]
+}

@@ -1,0 +1,261 @@
+{
+"record": [
+"New record:",
+"New record.",
+true,
+0.74,
+0
+],
+"ride": [
+"Ride:",
+"Ride",
+true,
+0.47,
+0
+],
+"one_mile": [
+"One mile.",
+"One mile.",
+true,
+0.71,
+0
+],
+"stopped": [
+"Recording stopped.",
+"Recording stopped.",
+true,
+1.05,
+0
+],
+"n2": [
+"Two.",
+"2",
+true,
+0.43,
+1
+],
+"n10": [
+"Ten.",
+"10.",
+true,
+0.43,
+0
+],
+"n18": [
+"Eighteen.",
+"18.",
+true,
+0.71,
+0
+],
+"n26": [
+"Twenty-six.",
+"26.",
+true,
+0.83,
+0
+],
+"n34": [
+"Thirty-four.",
+"34",
+true,
+0.78,
+0
+],
+"n42": [
+"Forty-two.",
+"42.",
+true,
+0.71,
+0
+],
+"n50": [
+"Fifty.",
+"50.",
+true,
+0.48,
+0
+],
+"n58": [
+"Fifty-eight.",
+"58.",
+true,
+0.72,
+0
+],
+"n66": [
+"Sixty-six.",
+"Sixty-six.",
+true,
+0.87,
+0
+],
+"n74": [
+"Seventy-four.",
+"Seventy four",
+true,
+0.96,
+0
+],
+"n82": [
+"Eighty-two.",
+"82.",
+true,
+0.67,
+0
+],
+"n90": [
+"Ninety.",
+"90",
+true,
+0.54,
+0
+],
+"n98": [
+"Ninety-eight.",
+"98.",
+true,
+0.73,
+0
+],
+"n106": [
+"One hundred and six.",
+"One hundred and six.",
+true,
+1.15,
+0
+],
+"n114": [
+"One hundred and fourteen.",
+"114.",
+true,
+1.39,
+0
+],
+"n122": [
+"One hundred and twenty-two.",
+"122.",
+true,
+1.48,
+0
+],
+"n130": [
+"One hundred and thirty.",
+"130.",
+true,
+1.17,
+0
+],
+"n138": [
+"One hundred and thirty-eight.",
+"138.",
+true,
+1.41,
+0
+],
+"n146": [
+"One hundred and forty-six.",
+"One hundred and forty-six.",
+true,
+1.53,
+0
+],
+"n154": [
+"One hundred and fifty-four.",
+"154.",
+true,
+1.59,
+0
+],
+"n162": [
+"One hundred and sixty-two.",
+"162.",
+true,
+1.58,
+0
+],
+"n170": [
+"One hundred and seventy.",
+"One hundred and seventy.",
+true,
+1.3,
+0
+],
+"n178": [
+"One hundred and seventy-eight.",
+"178.",
+true,
+1.6,
+0
+],
+"n186": [
+"One hundred and eighty-six.",
+"186.",
+true,
+1.49,
+0
+],
+"n194": [
+"One hundred and ninety-four.",
+"194.",
+true,
+1.5,
+0
+],
+"n202": [
+"Two hundred and two.",
+"202.",
+true,
+1.12,
+0
+],
+"n210": [
+"Two hundred and ten.",
+"210.",
+true,
+1.15,
+0
+],
+"n218": [
+"Two hundred and eighteen.",
+"218.",
+true,
+1.16,
+0
+],
+"n226": [
+"Two hundred and twenty-six.",
+"226.",
+true,
+1.42,
+0
+],
+"n234": [
+"Two hundred and thirty-four.",
+"234.",
+true,
+1.49,
+0
+],
+"n242": [
+"Two hundred and forty-two.",
+"242.",
+true,
+1.48,
+0
+],
+"n250": [
+"Two hundred and fifty.",
+"Two hundred and fifty.",
+true,
+1.1,
+0
+],
+"p7": [
+"Point seven.",
+"point seven.",
+true,
+0.79,
+1
+]
+}
