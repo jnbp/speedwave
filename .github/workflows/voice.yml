@@ -1,0 +1,64 @@
+# Reads sample lines for the spoken announcements with two open speech models. The samples are
+# pushed to the branch voice-samples.
+name: Voice samples
+
+on:
+  push:
+    branches: [voice]
+
+permissions:
+  contents: read
+
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sox libsox-dev
+          python3 -m venv v && . v/bin/activate
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts
+          python tools/voice/design.py samples
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: design
+          path: samples
+
+  clone:
+    needs: design
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: design
+          path: samples
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q uv
+          uv venv -q -p 3.11 v && . v/bin/activate
+          uv pip install -q setuptools wheel pip torch==2.6.0 torchaudio==2.6.0 --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+          uv pip install -q "setuptools<81" chatterbox-tts==0.1.7 --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+          python tools/voice/clone.py samples samples
+      - if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/mp3" samples
+          for f in samples/*.wav; do ffmpeg -v error -y -i "$f" -af loudnorm=I=-18 -ar 44100 -b:a 96k "$RUNNER_TEMP/mp3/$(basename "$f" .wav).mp3"; done
+          git config user.name jnbp
+          git config user.email 50960701+jnbp@users.noreply.github.com
+          git checkout --orphan voice-samples
+          git rm -rqf .
+          cp "$RUNNER_TEMP"/mp3/*.mp3 .
+          git add ./*.mp3
+          git commit -qm "Voice samples"
+          git push --force origin voice-samples
