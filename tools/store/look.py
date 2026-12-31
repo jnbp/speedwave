@@ -2,6 +2,8 @@
 """Takes pictures of the pages that no store picture shows, in German, to look a change over.
 
     python3 tools/store/look.py phone|watch <staging APK> <output folder>
+
+The small watch is in English. ONLY_TILE=true takes only the tile, in both languages.
 """
 import math
 import os
@@ -358,10 +360,41 @@ def watch(apk, language="de-DE"):
     try_(denied)
 
 
+def tile(apk, folder):
+    """The tile after a ride, in both languages: the picture shown when somebody adds it."""
+    shell("dumpsys battery unplug; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1", must=False)
+    time.sleep(40)
+    debug = "am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation"
+    part = f"--ecn component {APP}/.wear.SpeedTile"
+    for language, values in (("en-US", "values"), ("de-DE", "values-de")):
+        out = os.path.join(folder, language)
+        prepare(apk, out, language)
+        text = strings("wear", values)
+        open_app(".wear.MainActivity", text["next"])
+        tap(text["next"])
+        tap(text["next"])
+        tap(text["lets_go"])
+        with Ride():
+            tap(text["start"])
+            time.sleep(45)
+            width, height = size()
+            shell(f"input tap {width // 2} {int(height * .9)}")
+            time.sleep(5)
+        shell("input keyevent KEYCODE_HOME")
+        print(shell(f"{debug} add-tile {part}", must=False))
+        time.sleep(8)
+        for i in range(4):
+            print(shell(f"{debug.replace('DEBUG_SURFACE', 'DEBUG_SYSUI')} show-tile --ei index 0", must=False))
+            time.sleep(10)
+            save(out, f"look_tile_{i}")
+
+
 if __name__ == "__main__":
     small = sys.argv[1] == "watch-small"
     OUT = os.path.join(sys.argv[3], "en-US" if small else "de-DE")
-    if small:
+    if os.environ.get("ONLY_TILE") == "true":
+        tile(sys.argv[2], sys.argv[3])
+    elif small:
         watch(sys.argv[2], "en-US")
     else:
         {"phone": phone, "watch": watch}[sys.argv[1]](sys.argv[2])

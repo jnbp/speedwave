@@ -55,17 +55,17 @@ import io.github.jnbp.speedwave.shared.text
 import kotlinx.coroutines.flow.drop
 import io.github.jnbp.speedwave.shared.R as S
 
-/** A ride made up to show what is said on it, with the time. */
-fun sampleRide(speech: Speech): List<Pair<String, Sentence>> = listOf(
-    "0:42" to speech.max(38 / 3.6f),
-    "1:30" to speech.speed(31 / 3.6f),
-    "2:15" to speech.distance(2_000.0),
-    "3:05" to speech.record(52 / 3.6f),
-    "3:20" to speech.limit(50 / 3.6f),
-    "4:10" to speech.run(4, 1_800.0, 52 / 3.6f),
-    "5:20" to speech.lap(69_800, true),
-    "6:05" to speech.sprint(4_800, true),
-    "7:00" to speech.battery(60),
+/** A ride made up to show what is said on it. */
+fun sampleRide(speech: Speech): List<Sentence> = listOf(
+    speech.max(38 / 3.6f),
+    speech.speed(31 / 3.6f),
+    speech.distance(2_000.0),
+    speech.record(52 / 3.6f),
+    speech.limit(50 / 3.6f),
+    speech.run(4, 1_800.0, 52 / 3.6f),
+    speech.lap(69_800, true),
+    speech.sprint(4_800, true),
+    speech.battery(60),
 )
 
 /** One control for how much is said, and below it a ride with exactly these sentences. A tap on one silences it for good. */
@@ -75,18 +75,18 @@ fun VoiceScreen(settings: Settings, onBack: () -> Unit) {
     val speech = remember(settings.unit) { Voice.speech() }
     val all = remember(speech) { sampleRide(speech) }
     val muted = settings.voiceMuted
-    val heard = all.filter { (_, sentence) -> sentence.said?.let { settings.voice >= it.from } == true }
+    val heard = all.filter { it.said?.let { settings.voice >= it.from } == true }
     var playing by remember { mutableIntStateOf(-1) }
     fun stop() {
         playing = -1
         Voice.stop()
     }
     fun play(index: Int) {
-        val next = heard.drop(index).indexOfFirst { it.second.said !in muted }
+        val next = heard.drop(index).indexOfFirst { it.said !in muted }
         if (next < 0) return stop()
         val now = index + next
         playing = now
-        Voice.speak(heard[now].second) { if (playing == now) play(now + 1) }
+        Voice.speak(heard[now]) { if (playing == now) play(now + 1) }
     }
     DisposableEffect(Unit) { onDispose { Voice.stop() } }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -97,10 +97,11 @@ fun VoiceScreen(settings: Settings, onBack: () -> Unit) {
                 Store.change(Settings.VOICE, it.id)
             }
             Text(stringResource(settings.voice.text), fontSize = 17.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            if (heard.isNotEmpty()) Heading(S.string.voice_heard)
             Column(Modifier.animateContentSize().drawBehind {
-                if (heard.isNotEmpty()) drawLine(scheme.outlineVariant, Offset(63.dp.toPx(), 22.dp.toPx()), Offset(63.dp.toPx(), size.height - 22.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
+                if (heard.isNotEmpty()) drawLine(scheme.outlineVariant, Offset(15.dp.toPx(), 22.dp.toPx()), Offset(15.dp.toPx(), size.height - 22.dp.toPx()), 3.dp.toPx(), StrokeCap.Round)
             }) {
-                heard.forEachIndexed { i, (time, sentence) ->
+                heard.forEachIndexed { i, sentence ->
                     val said = sentence.said ?: return@forEachIndexed
                     val off = said in muted
                     val now = i == playing
@@ -113,7 +114,6 @@ fun VoiceScreen(settings: Settings, onBack: () -> Unit) {
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(time, fontSize = 14.sp, color = scheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
                         Box(Modifier.width(30.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(dot).background(if (off) scheme.outlineVariant else scheme.tertiary, CircleShape)) }
                         Text(
                             sentence.text, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = if (now) scheme.onTertiary else scheme.onSurface,

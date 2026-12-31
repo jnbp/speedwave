@@ -17,6 +17,11 @@ on:
         type: boolean
         default: false
 
+      only_tile:
+        description: Only the watch tile, for its preview (with both options above)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -60,6 +65,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          ONLY_TILE: ${{ inputs.only_tile }}
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}

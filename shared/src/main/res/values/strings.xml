@@ -212,6 +212,7 @@
     <string name="buzz_where_now">Vibrates: %1$s</string>
     <string name="buzz_record_text">One step stronger. With an activity chosen, only its rides count.</string>
     <string name="voice_sample">Play a sample ride</string>
+    <string name="voice_heard">You hear this on a ride</string>
     <string name="voice_mute_hint">Tap a sentence you never want to hear.</string>
     <string name="lock_heading">Touch lock</string>
     <string name="warn_heading">Warning above this speed</string>
