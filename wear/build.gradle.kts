@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.jnbp.speedwave"
         minSdk = 33
         targetSdk = 36
-        versionCode = 1_000_003
-        versionName = "0.1.0"
+        versionCode = 1_000_004
+        versionName = "0.1.1"
     }
 
     androidResources {

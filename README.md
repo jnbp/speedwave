@@ -31,7 +31,7 @@ Speedwave measures your speed with GPS, on the bike, on a board, on skis, on foo
 <!-- /pictures -->
 
 > [!NOTE]
-> Version 0.1.0 is an early version. It has been tried on emulators, and tests on real rides are still to come; see the [roadmap](#roadmap).
+> Version 0.1.1 is an early version. It has been tried on emulators, and tests on real rides are still to come; see the [roadmap](#roadmap).
 
 ## Features
 

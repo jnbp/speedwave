@@ -63,10 +63,10 @@ class Settings private constructor(private val values: Map<String, Stamped>) {
     val stillMinutes: Int? get() = values[STILL]?.value?.toIntOrNull()?.takeIf { it > 0 }
 
     /** Minutes after which every measurement ends, moving or not; 0: never. */
-    val limitMinutes: Int get() = values[LIMIT]?.value?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val limitMinutes: Int get() = values[LIMIT]?.value?.toIntOrNull()?.let(::offered) ?: 0
 
     /** What was chosen for tile, widget and quick settings, which cannot ask; -1: the same as in the app. */
-    val quickChoice: Int get() = values[QUICK]?.value?.toIntOrNull()?.takeIf { it >= 0 } ?: -1
+    val quickChoice: Int get() = values[QUICK]?.value?.toIntOrNull()?.takeIf { it >= 0 }?.let(::offered) ?: -1
 
     /** Minutes a start from there runs; 0: open end. */
     val quickMinutes: Int get() = if (quickChoice >= 0) quickChoice else limitMinutes
@@ -165,6 +165,9 @@ class Settings private constructor(private val values: Map<String, Stamped>) {
         /** In place of minutes: a whole day. */
         const val DAY = 1440
         val LIMIT_CHOICES = listOf(0, 5, 10, 15, 30, 45, 60, 120, 240, DAY)
+
+        /** A time an earlier version offered becomes the next longer one, so no ride ends early; beyond four hours: no end. */
+        private fun offered(minutes: Int): Int = if (minutes == DAY) DAY else (LIMIT_CHOICES - DAY).firstOrNull { it >= minutes } ?: 0
 
         /** The few that "Start" offers when it asks. */
         val LIMIT_SHORT = listOf(0, 15, 30, 60, 120, DAY)

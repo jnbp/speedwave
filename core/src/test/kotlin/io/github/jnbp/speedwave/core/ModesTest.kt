@@ -275,4 +275,12 @@ class ModesTest {
         val said = ride("middle") { with(Settings.WARN, "40", 1) }.first { it.second.said == Said.Limit }
         assertTrue(said.first in 183..199)
     }
+
+    @Test
+    fun timesNoLongerOfferedNeverEndARideEarly() {
+        fun limit(minutes: Int) = Settings().with(Settings.LIMIT, "$minutes", 1).limitMinutes
+        assertEquals(listOf(0, 30, 120, 240, 0, 0, Settings.DAY), listOf(0, 20, 90, 180, 360, 480, Settings.DAY).map(::limit))
+        assertEquals(-1, Settings().quickChoice)
+        assertEquals(120, Settings().with(Settings.QUICK, "90", 1).quickChoice)
+    }
 }
