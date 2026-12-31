@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,6 +85,7 @@ import io.github.jnbp.speedwave.core.Mode
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.Source
 import io.github.jnbp.speedwave.core.SpeedFormat
+import io.github.jnbp.speedwave.core.with
 import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.Dial
 import io.github.jnbp.speedwave.shared.Link
@@ -256,11 +258,14 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
 @Composable
 private fun DeniedPage(onAllow: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val h = maxHeight
         Text(
-            stringResource(S.string.location_needed), fontSize = 13.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = maxHeight * 0.16f, start = 22.dp, end = 22.dp),
+            stringResource(S.string.location_needed), fontSize = textSize(h * 0.062f), lineHeight = textSize(h * 0.078f), textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = h * 0.16f).fillMaxWidth(0.76f),
         )
-        EdgeButton(onClick = onAllow, buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter)) { Text(stringResource(S.string.allow)) }
+        EdgeButton(onClick = onAllow, buttonSize = footSize(h), modifier = Modifier.align(Alignment.BottomCenter)) {
+            Text(stringResource(S.string.allow), fontSize = textSize(h * 0.076f), maxLines = 1)
+        }
     }
 }
 
@@ -271,7 +276,7 @@ private fun PhoneOffer(offer: OtherDevice.Offer) {
     val asking = offer == OtherDevice.Offer.Missing
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val h = maxHeight
-        Column(Modifier.padding(top = h * 0.2f, start = 24.dp, end = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(top = h * 0.17f).fillMaxWidth(0.78f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 stringResource(
                     when (offer) {
@@ -280,18 +285,18 @@ private fun PhoneOffer(offer: OtherDevice.Offer) {
                         else -> S.string.offer_phone
                     },
                 ),
-                fontSize = 15.sp, textAlign = TextAlign.Center,
+                fontSize = textSize(h * 0.07f), lineHeight = textSize(h * 0.085f), textAlign = TextAlign.Center,
             )
             if (asking) {
-                Button(onClick = { OtherDevice.open(context) }, modifier = Modifier.padding(top = 10.dp).fillMaxWidth()) {
-                    Text(stringResource(S.string.get_on_phone), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth())
+                Button(onClick = { OtherDevice.open(context) }, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.padding(top = h * 0.035f).fillMaxWidth().height(h * 0.215f)) {
+                    Text(stringResource(S.string.get_on_phone), fontSize = textSize(h * 0.07f), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
         EdgeButton(
-            onClick = { OtherDevice.decline(context) }, buttonSize = EdgeButtonSize.Small, colors = ButtonDefaults.filledTonalButtonColors(),
+            onClick = { OtherDevice.decline(context) }, buttonSize = footSize(h), colors = ButtonDefaults.filledTonalButtonColors(),
             modifier = Modifier.align(Alignment.BottomCenter),
-        ) { Text(stringResource(if (asking) S.string.not_now else S.string.ok)) }
+        ) { Text(stringResource(if (asking) S.string.not_now else S.string.ok), fontSize = textSize(h * 0.07f), maxLines = 1) }
     }
 }
 
@@ -369,22 +374,23 @@ private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Un
         VerticalPagerScaffold(pagerState = pager, pageIndicator = { if (!clear) VerticalPageIndicator(pagerState = pager) }) {
             VerticalPager(state = pager, userScrollEnabled = !locked) { index ->
                 BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val h = maxHeight
                     when (views.getOrNull(index)) {
-                        null -> Column(Modifier.align(Alignment.Center).offset(y = (-14).dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        null -> Column(Modifier.align(Alignment.Center).offset(y = h * -0.065f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(h * 0.03f)) {
                             if (state.endsMs > 0) {
-                                Text(stringResource(S.string.ends_at, DateFormat.getTimeFormat(LocalContext.current).format(Date(state.endsMs))), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Text(stringResource(S.string.ends_at, DateFormat.getTimeFormat(LocalContext.current).format(Date(state.endsMs))), fontSize = textSize(h * 0.066f), fontWeight = FontWeight.Medium, maxLines = 1)
                             }
                             Button(
                                 onClick = {
                                     TouchLock.lock()
                                     scope.launch { pager.scrollToPage(views.indexOf(settings.view(Source.Watch, mode))) }
                                 },
-                                modifier = Modifier.height(54.dp), icon = { Icon(painterResource(S.drawable.ic_lock), null, Modifier.size(22.dp)) },
-                            ) { Text(stringResource(S.string.lock), fontSize = 17.sp) }
+                                modifier = Modifier.height(h * 0.24f), icon = { Icon(painterResource(S.drawable.ic_lock), null, Modifier.size(22.dp)) },
+                            ) { Text(stringResource(S.string.lock), fontSize = textSize(h * 0.075f), maxLines = 1) }
                             Button(
-                                onClick = onSettings, modifier = Modifier.height(54.dp), colors = ButtonDefaults.filledTonalButtonColors(),
+                                onClick = onSettings, modifier = Modifier.height(h * 0.24f), colors = ButtonDefaults.filledTonalButtonColors(),
                                 icon = { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(24.dp)) },
-                            ) { Text(stringResource(S.string.settings), fontSize = 17.sp) }
+                            ) { Text(stringResource(S.string.settings), fontSize = textSize(h * 0.075f), maxLines = 1) }
                         }
                         MainView.Dial -> DialPage(state, settings, format, now, maxHeight)
                         MainView.Number -> NumberPage(state, settings, format, maxHeight)

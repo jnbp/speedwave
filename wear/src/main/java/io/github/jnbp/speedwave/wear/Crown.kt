@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.EdgeButtonSize
 
 /**
  * Gives the turning of the crown to whoever asked for it last, before the focus of the screen is
@@ -57,6 +58,10 @@ fun crownStep(): Float = with(LocalDensity.current) { 52.dp.toPx() }
 
 @Composable
 fun textSize(height: Dp): TextUnit = with(LocalDensity.current) { height.toSp() }
+
+/** The button at the foot keeps its height on every watch; a small one gets the lower kind, or it would cover what is above. */
+@Composable
+fun footSize(height: Dp): EdgeButtonSize = if (height < 212.dp) EdgeButtonSize.ExtraSmall else EdgeButtonSize.Small
 
 /** Seconds going by, for what moves by itself on the screen. */
 @Composable

@@ -54,7 +54,6 @@ import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -225,7 +224,7 @@ private fun StartWheel(settings: Settings, active: Boolean, onStart: (Int) -> Un
             )
         }
         EdgeButton(
-            onClick = { onStart(choices[wheel.index]) }, buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter),
+            onClick = { onStart(choices[wheel.index]) }, buttonSize = footSize(h), modifier = Modifier.align(Alignment.BottomCenter),
             colors = ButtonDefaults.buttonColors(
                 containerColor = lerp(MaterialTheme.colorScheme.primary, Color(0xFFFFE0B8), day), contentColor = lerp(MaterialTheme.colorScheme.onPrimary, Color(0xFF2B1452), day),
             ),
@@ -280,7 +279,7 @@ fun DayEndPage(settings: Settings, onDone: () -> Unit) {
                 Store.change(Settings.DAY_END, end.toString())
                 onDone()
             },
-            buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter),
+            buttonSize = footSize(h), modifier = Modifier.align(Alignment.BottomCenter),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFE0B8), contentColor = Color(0xFF2B1452)),
         ) { Text(stringResource(S.string.set), fontSize = textSize(h * 0.066f), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
     }

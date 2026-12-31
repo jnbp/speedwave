@@ -31,7 +31,6 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
@@ -51,6 +50,7 @@ import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.core.SpeedUnit
 import io.github.jnbp.speedwave.core.VoiceLevel
 import io.github.jnbp.speedwave.core.VoiceWhere
+import io.github.jnbp.speedwave.core.with
 import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.Dial
 import io.github.jnbp.speedwave.shared.OtherDevice
@@ -290,9 +290,9 @@ fun <T> WheelPage(title: Int, choices: List<T>, chosen: T, label: (T) -> String,
                 }
             }
             EdgeButton(
-                onClick = { onPick(choices[state.selectedOptionIndex]) }, buttonSize = EdgeButtonSize.Small,
+                onClick = { onPick(choices[state.selectedOptionIndex]) }, buttonSize = footSize(h),
                 modifier = Modifier.align(Alignment.BottomCenter),
-            ) { Text(stringResource(button), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(button), fontSize = textSize(h * 0.07f), fontWeight = FontWeight.SemiBold, maxLines = 1) }
         }
     }
 }

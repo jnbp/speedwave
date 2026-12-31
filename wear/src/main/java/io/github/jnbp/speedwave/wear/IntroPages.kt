@@ -34,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import io.github.jnbp.speedwave.shared.Recorder
@@ -104,7 +103,7 @@ fun IntroPages(onDone: () -> Unit) {
                     else -> onDone()
                 }
             },
-            buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter),
-        ) { Text(stringResource(if (asks) S.string.allow else if (page < 2) S.string.next else S.string.lets_go)) }
+            buttonSize = footSize(h), modifier = Modifier.align(Alignment.BottomCenter),
+        ) { Text(stringResource(if (asks) S.string.allow else if (page < 2) S.string.next else S.string.lets_go), fontSize = textSize(h * 0.076f), maxLines = 1) }
     }
 }

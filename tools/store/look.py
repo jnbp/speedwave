@@ -213,11 +213,11 @@ def phone(apk):
     try_(live, "all", Ride(), 45)
 
 
-def watch(apk):
+def watch(apk, language="de-DE"):
     shell("dumpsys battery unplug; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1", must=False)
     time.sleep(40)
-    text = strings("wear", "values-de")
-    prepare(apk, OUT, "de-DE")
+    text = strings("wear", "values-de" if language == "de-DE" else "values")
+    prepare(apk, OUT, language)
     shell("settings put global animator_duration_scale 1", must=False)
     width, height = size()
 
@@ -321,7 +321,25 @@ def watch(apk):
             save(OUT, f"look_after_{mode}")
         shell(f"am force-stop {APP}")
 
+    def wheel():
+        """The wheel for a number, and the page that asks for the location."""
+        open_app(".wear.MainActivity", text["start"])
+        up()
+        tap(text["settings"])
+        setting("sprint_target" if find(text["sprint_target"], tries=1) else "warn", "wheel")
+
+    def denied():
+        shell(f"am force-stop {APP}; pm revoke {APP} android.permission.ACCESS_FINE_LOCATION; pm revoke {APP} android.permission.ACCESS_COARSE_LOCATION")
+        open_app(".wear.MainActivity", text["start"])
+        tap(text["start"])
+        time.sleep(3)
+        save(OUT, "look_permission")
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(2)
+        save(OUT, "look_denied")
+
     try_(intro)
+
     def settings():
         open_app(".wear.MainActivity", text["start"])
         up()
@@ -336,8 +354,14 @@ def watch(apk):
     try_(live, "descents", 1, Track(descents()), 150)
     try_(live, "laps", 1, Track(rides.laps()), 140)
     try_(live, "sprint", 1, Track(sprints()), 85)
+    try_(wheel)
+    try_(denied)
 
 
 if __name__ == "__main__":
-    OUT = os.path.join(sys.argv[3], "de-DE")
-    {"phone": phone, "watch": watch}[sys.argv[1]](sys.argv[2])
+    small = sys.argv[1] == "watch-small"
+    OUT = os.path.join(sys.argv[3], "en-US" if small else "de-DE")
+    if small:
+        watch(sys.argv[2], "en-US")
+    else:
+        {"phone": phone, "watch": watch}[sys.argv[1]](sys.argv[2])

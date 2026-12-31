@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import io.github.jnbp.speedwave.core.BuzzLevel
@@ -102,7 +101,7 @@ private fun <T> LevelPage(
             Text(note(chosen), fontSize = textSize(h * 0.06f), lineHeight = textSize(h * 0.072f), textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.padding(top = h * 0.015f))
         }
         EdgeButton(
-            onClick = onButton, buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter),
+            onClick = onButton, buttonSize = footSize(h), modifier = Modifier.align(Alignment.BottomCenter),
             colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = onColor),
         ) { Text(stringResource(button), fontSize = textSize(h * 0.08f), fontWeight = FontWeight.SemiBold) }
     }

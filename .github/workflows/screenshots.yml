@@ -12,6 +12,11 @@ on:
         type: boolean
         default: false
 
+      small_watch:
+        description: Only a small watch, in English (with the option above)
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -22,14 +27,16 @@ concurrency:
 jobs:
   take:
     name: ${{ matrix.device }}
+    if: ${{ inputs.only_look || !inputs.small_watch }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { device: phone, module: app, api: 35, target: google_apis, profile: pixel_7 }
-          - { device: watch, module: wear, api: 34, target: android-wear, profile: wearos_large_round }
+        include: >-
+          ${{ fromJSON(inputs.small_watch
+          && '[{"device":"watch-small","module":"wear","api":34,"target":"android-wear","profile":"wearos_small_round"}]'
+          || '[{"device":"phone","module":"app","api":35,"target":"google_apis","profile":"pixel_7"},{"device":"watch","module":"wear","api":34,"target":"android-wear","profile":"wearos_large_round"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,6 +94,12 @@ jobs:
         with:
           name: raw-watch
           path: raw/watch
+        continue-on-error: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: raw-watch-small
+          path: raw/watch-small
         continue-on-error: true
 
       - name: Store pictures, README and website
