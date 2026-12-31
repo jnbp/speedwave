@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,26 +15,31 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -99,23 +105,59 @@ fun Toggle(title: Int, text: Int?, on: Boolean, color: Color = MaterialTheme.col
 @Composable
 fun Toggle(title: Int, text: Int?, on: Boolean, key: String) = Toggle(title, text, on) { Store.change(key, if (it) "1" else "0") }
 
-/** Leads to a page of its own, and says what is chosen there. */
+/** One line of a list: what it is about, and what is chosen now. With [on] it is a switch, and [text] explains it. */
+class SettingRow(val icon: Int, val title: Int, val value: String? = null, val on: Boolean? = null, val text: Int? = null, val onClick: () -> Unit)
+
+/** Lines that belong together, under one heading. */
 @Composable
-fun Door(icon: Int, title: Int, value: String, onClick: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(22.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(title), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun RowGroup(title: Int, rows: List<SettingRow>) {
+    Text(
+        stringResource(title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 6.dp, top = 22.dp, bottom = 8.dp).semantics { heading() },
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        rows.forEachIndexed { i, row ->
+            val top = if (i == 0) 24.dp else 6.dp
+            val bottom = if (i == rows.lastIndex) 24.dp else 6.dp
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(top, top, bottom, bottom)) {
+                val press = if (row.on != null) Modifier.toggleable(row.on, role = Role.Switch) { row.onClick() } else Modifier.clickable(role = Role.Button, onClick = row.onClick)
+                Row(
+                    Modifier.fillMaxWidth().then(press).heightIn(min = 60.dp).padding(horizontal = 18.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(painterResource(row.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(row.title), fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                        if (row.text != null) Text(stringResource(row.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (row.on != null) Switch(checked = row.on, onCheckedChange = null)
+                    if (row.value != null) {
+                        Text(row.value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 150.dp))
+                    }
+                }
             }
-            Icon(painterResource(R.drawable.ic_expand), null, Modifier.size(22.dp).rotate(-90f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
+
+/** The choices of one line, coming up from below. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChoiceSheet(title: Int, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            content()
+        }
+    }
+}
+
+/** A line that explains, or names what follows. */
+@Composable
+fun Hint(text: Int, modifier: Modifier = Modifier) = Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(horizontal = 2.dp))
+
+@Composable
+fun Label(text: Int) = Text(stringResource(text), fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 2.dp, top = 8.dp))
 
 /** A few choices side by side, one of them marked. */
 @Composable

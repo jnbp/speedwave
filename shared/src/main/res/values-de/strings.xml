@@ -49,7 +49,6 @@
     <string name="dial_rim">Rand für die Uhrzeit</string>
     <string name="dial_rim_text">Aus: Der Tacho füllt die ganze Uhr, die Uhrzeit steht innen.</string>
     <string name="dial_fill">Tacho mit Farbe füllen</string>
-    <string name="always_on">Always-on</string>
     <string name="big_value">Großer Wert</string>
     <string name="small_values">Kleine Werte</string>
     <string name="live_speed_text">Aktualisiert öfter, braucht mehr Akku</string>
@@ -208,14 +207,12 @@
     <string name="buzz_strength">Stärke</string>
     <string name="new_record">Neuer Rekord</string>
     <string name="decimal">Tempo mit Kommastelle</string>
-    <string name="decimal_text">Aus: eine ruhige ganze Zahl.</string>
     <string name="buzz_where_now">Vibriert: %1$s</string>
     <string name="buzz_record_text">Eine Stufe stärker. Mit gewählter Sportart zählen nur deren Fahrten.</string>
     <string name="voice_sample">Beispielfahrt abspielen</string>
     <string name="voice_heard">Das hörst du unterwegs</string>
     <string name="voice_mute_hint">Tippe auf einen Satz, den du nie hören willst.</string>
     <string name="lock_heading">Sperre gegen Berührungen</string>
-    <string name="warn_heading">Warnung ab diesem Tempo</string>
     <string name="day_watch_title">Ganzer Tag läuft auf der Uhr</string>
     <string name="day_watch_text">Tippe hier, dann misst dein Handy weiter und die Uhr spart Akku.</string>
     <string name="turn_to_unlock">Krone drehen</string>

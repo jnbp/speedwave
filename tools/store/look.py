@@ -120,6 +120,9 @@ def phone(apk):
             time.sleep(1)
         time.sleep(1.5)
         save(OUT, "look_home_day")
+        for _ in range(4):
+            shell(f"input swipe {int(width * .15)} {wheel[1]} {int(width * .85)} {wheel[1]} 250")
+            time.sleep(1)
         tap(text["settings"])
         time.sleep(1)
         save(OUT, "look_settings_1")
@@ -146,6 +149,21 @@ def phone(apk):
             shell(f"input swipe {width // 2} {int(height * .8)} {width // 2} {int(height * .25)} 300")
             time.sleep(1)
             save(OUT, f"look_settings_{i}")
+        shell(f"input swipe {width // 2} {int(height * .25)} {width // 2} {int(height * .9)} 150")
+        shell(f"input swipe {width // 2} {int(height * .25)} {width // 2} {int(height * .9)} 150")
+        shell(f"input swipe {width // 2} {int(height * .25)} {width // 2} {int(height * .9)} 150")
+        time.sleep(1)
+        for name in ("mode", "duration_setting", "row_lock", "row_stop"):
+            tap(text[name])
+            time.sleep(1.5)
+            save(OUT, f"look_sheet_{name}")
+            shell("input keyevent KEYCODE_BACK")
+            time.sleep(1)
+        shell("cmd uimode night yes")
+        time.sleep(3)
+        save(OUT, "look_settings_night")
+        shell("cmd uimode night no")
+        time.sleep(2)
 
     def results():
         open_app(".MainActivity", text["start"])

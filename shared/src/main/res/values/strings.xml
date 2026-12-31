@@ -49,7 +49,6 @@
     <string name="dial_rim">Rim for the clock</string>
     <string name="dial_rim_text">Off, the dial fills the watch and the clock moves inside.</string>
     <string name="dial_fill">Fill the dial with colour</string>
-    <string name="always_on">Always-on</string>
     <string name="big_value">Big value</string>
     <string name="small_values">Small values</string>
     <string name="live_speed_text">Refreshes more often, uses more battery</string>
@@ -208,14 +207,12 @@
     <string name="buzz_strength">Strength</string>
     <string name="new_record">New record</string>
     <string name="decimal">Speed with a decimal</string>
-    <string name="decimal_text">Off: a calm whole number.</string>
     <string name="buzz_where_now">Vibrates: %1$s</string>
     <string name="buzz_record_text">One step stronger. With an activity chosen, only its rides count.</string>
     <string name="voice_sample">Play a sample ride</string>
     <string name="voice_heard">You hear this on a ride</string>
     <string name="voice_mute_hint">Tap a sentence you never want to hear.</string>
     <string name="lock_heading">Touch lock</string>
-    <string name="warn_heading">Warning above this speed</string>
     <string name="day_watch_title">Your watch started a whole day</string>
     <string name="day_watch_text">Tap here and your phone measures on, sparing the watch.</string>
     <string name="turn_to_unlock">Turn the crown</string>

@@ -1,12 +1,9 @@
 package io.github.jnbp.speedwave.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -14,18 +11,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,53 +53,141 @@ import io.github.jnbp.speedwave.shared.R as S
 
 private const val SOURCE = "https://github.com/jnbp/speedwave"
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The lines whose choices come up from below. */
+private enum class Sheet { Sport, Mode, Duration, Quick, Warn, Lock, Stop, Unit, Dial, AlwaysOn, Backup }
+
+/** Everything that can be set, in the order of a ride, with what is chosen now. */
 @Composable
 fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Unit, onIntro: () -> Unit, onVibration: () -> Unit, onVoice: () -> Unit, onDay: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = context.resources
+    var open by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    val off = stringResource(S.string.off)
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageHead(stringResource(S.string.settings), onBack = onBack)
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.synced), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 24.dp)) {
+            Hint(R.string.synced, Modifier.padding(start = 4.dp))
+            RowGroup(
+                R.string.group_before,
+                listOf(
+                    SettingRow(R.drawable.ic_sport, S.string.profile, stringResource(settings.profile.label)) { open = Sheet.Sport },
+                    SettingRow(
+                        R.drawable.ic_mode, S.string.mode,
+                        stringResource(settings.mode.label) + if (settings.mode == Mode.Sprint) " 0–${settings.sprintTarget}" else "",
+                    ) { open = Sheet.Mode },
+                    SettingRow(R.drawable.ic_time, S.string.duration_setting, limitText(resources, settings.limitMinutes)) { open = Sheet.Duration },
+                    SettingRow(R.drawable.ic_sun, S.string.whole_day, dayEndText(context, settings.dayEnd), onClick = onDay),
+                    SettingRow(R.drawable.ic_tile, R.string.row_quick, quickText(resources, settings.quickChoice)) { open = Sheet.Quick },
+                ),
+            )
+            val phone = settings.lockAtStart(Source.Phone)
+            val watch = settings.lockAtStart(Source.Watch)
+            RowGroup(
+                R.string.group_during,
+                listOf(
+                    SettingRow(R.drawable.ic_vibration, S.string.vibration, if (settings.buzzMax || settings.buzzRecord) "${stringResource(settings.buzzLevel.label)}, ${stringResource(settings.buzzWhere.label)}" else off, onClick = onVibration),
+                    SettingRow(R.drawable.ic_voice, S.string.voice, stringResource(settings.voice.label), onClick = onVoice),
+                    SettingRow(R.drawable.ic_warn, R.string.row_warn, warnText(resources, SpeedFormat(settings.unit), settings.warnKmh)) { open = Sheet.Warn },
+                    SettingRow(
+                        S.drawable.ic_lock, R.string.row_lock,
+                        if (phone && watch) stringResource(S.string.both) else if (phone) stringResource(S.string.phone) else if (watch) stringResource(S.string.watch) else off,
+                    ) { open = Sheet.Lock },
+                    SettingRow(R.drawable.ic_stop_row, R.string.row_stop, if (settings.autoStop) stillText(resources, settings.stillMinutes ?: 0) else off) { open = Sheet.Stop },
+                ),
+            )
+            RowGroup(
+                R.string.group_display,
+                listOf(
+                    SettingRow(R.drawable.ic_unit, S.string.unit, settings.unit.label) { open = Sheet.Unit },
+                    SettingRow(R.drawable.ic_dial, S.string.dial, stringResource(settings.dial.label)) { open = Sheet.Dial },
+                    SettingRow(R.drawable.ic_decimal, R.string.row_decimal, on = settings.decimal, text = R.string.row_decimal_text) { Store.change(Settings.DECIMAL, if (settings.decimal) "0" else "1") },
+                    SettingRow(R.drawable.ic_screen, R.string.row_screen, on = settings.keepScreenOn, text = R.string.row_screen_text) { Store.change(Settings.SCREEN_ON, if (settings.keepScreenOn) "0" else "1") },
+                    SettingRow(R.drawable.ic_watch, R.string.row_always, stringResource(settings.ambient.label)) { open = Sheet.AlwaysOn },
+                ),
+            )
+            val saved = remember { DeviceNotes.lastBackup(context) }
+            val offer by OtherDevice.offer.collectAsStateWithLifecycle()
+            RowGroup(
+                S.string.devices,
+                listOfNotNull(
+                    SettingRow(R.drawable.ic_both, R.string.row_both, on = settings.measureBoth, text = S.string.measure_both_text) { Store.change(Settings.BOTH, if (settings.measureBoth) "0" else "1") },
+                    SettingRow(R.drawable.ic_backup, S.string.backup, saved) { open = Sheet.Backup },
+                    if (offer == OtherDevice.Offer.None) null else SettingRow(
+                        R.drawable.ic_watch,
+                        when (offer) {
+                            OtherDevice.Offer.Opened -> S.string.look_watch
+                            OtherDevice.Offer.Failed -> S.string.offer_failed
+                            else -> S.string.get_on_watch
+                        },
+                    ) { OtherDevice.open(context) },
+                ),
+            )
+            About(onTest, onLicenses, onIntro)
+            open?.let { SheetFor(it, settings, saved) { open = null } }
+        }
+    }
+}
 
-            Spacer(Modifier.height(6.dp))
-            val resources = context.resources
-            val where = if (settings.buzzMax || settings.buzzRecord) "${stringResource(settings.buzzLevel.label)}, ${stringResource(settings.buzzWhere.label)}" else stringResource(S.string.off)
-            Door(R.drawable.ic_vibration, S.string.vibration, where, onVibration)
-            Door(R.drawable.ic_voice, S.string.voice, stringResource(settings.voice.label), onVoice)
-            Door(R.drawable.ic_sun, S.string.whole_day, dayEndText(context, settings.dayEnd) + ", " + stringResource(S.string.day_or_battery, settings.dayBattery), onDay)
-
-            Heading(S.string.unit)
-            Choices(SpeedUnit.entries, { it == settings.unit }, { it.label }) { Store.change(Settings.UNIT, it.id) }
-            Heading(S.string.profile)
+@Composable
+private fun SheetFor(sheet: Sheet, settings: Settings, saved: String?, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val resources = context.resources
+    when (sheet) {
+        Sheet.Sport -> ChoiceSheet(S.string.profile, onClose) {
             Choices(Profile.entries, { it == settings.profile }, { stringResource(it.label) }) {
                 Store.change(Settings.PROFILE, it.id)
+                // The sport proposes what to count.
                 Store.change(Settings.MODE, it.mode.id)
             }
-            Heading(S.string.mode)
+        }
+        Sheet.Mode -> ChoiceSheet(S.string.mode, onClose) {
             Choices(Mode.entries, { it == settings.mode }, { stringResource(it.label) }) { Store.change(Settings.MODE, it.id) }
-            Text(stringResource(settings.mode.text), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+            Hint(settings.mode.text)
             if (settings.mode == Mode.Sprint) {
-                Text(stringResource(S.string.sprint_target), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+                Label(S.string.sprint_target)
                 Choices(Settings.SPRINT_CHOICES, { it == settings.sprintTarget }, { "$it ${settings.unit.label}" }) { Store.change(Settings.SPRINT, it.toString()) }
             }
-            Heading(S.string.dial)
+        }
+        Sheet.Duration -> ChoiceSheet(S.string.limit, onClose) {
+            Choices(Settings.LIMIT_CHOICES, { it == settings.limitMinutes }, { limitText(resources, it) }) { Store.change(Settings.LIMIT, it.toString()) }
+            Hint(S.string.limit_text)
+            Toggle(S.string.ask_duration, S.string.ask_duration_text, settings.askDuration, Settings.ASK_DURATION)
+        }
+        Sheet.Quick -> ChoiceSheet(R.string.row_quick, onClose) {
+            Hint(R.string.row_quick_text)
+            Choices(Settings.QUICK_CHOICES, { it == settings.quickChoice }, { quickText(resources, it) }) { Store.change(Settings.QUICK, it.toString()) }
+        }
+        Sheet.Warn -> ChoiceSheet(R.string.row_warn, onClose) {
+            Hint(R.string.row_warn_text)
+            Choices(Settings.WARN_CHOICES, { it == settings.warnKmh }, { warnText(resources, SpeedFormat(settings.unit), it) }) { Store.change(Settings.WARN, it.toString()) }
+        }
+        Sheet.Lock -> ChoiceSheet(S.string.lock_heading, onClose) {
+            Toggle(S.string.lock_phone, S.string.lock_at_start_text, settings.lockAtStart(Source.Phone), Settings.lockKey(Source.Phone))
+            Toggle(S.string.lock_watch, S.string.lock_watch_text, settings.lockAtStart(Source.Watch), Settings.lockKey(Source.Watch))
+        }
+        Sheet.Stop -> ChoiceSheet(R.string.row_stop, onClose) {
+            Toggle(S.string.auto_stop, S.string.auto_stop_text, settings.autoStop, Settings.AUTO_STOP)
+            if (settings.autoStop) {
+                Label(S.string.still_after)
+                Choices(Settings.STILL_CHOICES, { it == (settings.stillMinutes ?: 0) }, { stillText(resources, it) }) { Store.change(Settings.STILL, it.toString()) }
+            }
+        }
+        Sheet.Unit -> ChoiceSheet(S.string.unit, onClose) {
+            Choices(SpeedUnit.entries, { it == settings.unit }, { it.label }) { Store.change(Settings.UNIT, it.id) }
+        }
+        Sheet.Dial -> ChoiceSheet(S.string.dial, onClose) {
             Choices(DialStyle.entries, { it == settings.dial }, { stringResource(it.label) }) { Store.change(Settings.DIAL, it.id) }
-            Toggle(S.string.decimal, S.string.decimal_text, settings.decimal, Settings.DECIMAL)
             Toggle(S.string.dial_fill, null, settings.dialFill, Settings.DIAL_FILL)
             Toggle(S.string.dial_rim, S.string.dial_rim_text, settings.dialRim, Settings.DIAL_RIM)
-
-            Heading(S.string.always_on)
-            Text(stringResource(S.string.big_value), modifier = Modifier.padding(start = 4.dp))
+        }
+        Sheet.AlwaysOn -> ChoiceSheet(R.string.row_always, onClose) {
+            Label(S.string.big_value)
             Choices(
                 listOf(Metric.Max, Metric.AverageMoving, Metric.AverageTotal, Metric.Distance, Metric.Descent, Metric.Duration, Metric.Speed),
                 { it == settings.ambient }, { stringResource(it.label) },
             ) { Store.change(Settings.AMBIENT, it.id) }
-            if (settings.ambient == Metric.Speed) Text(stringResource(S.string.live_speed_text), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
-            Text(stringResource(S.string.small_values), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+            if (settings.ambient == Metric.Speed) Hint(S.string.live_speed_text)
+            Label(S.string.small_values)
             val small = settings.ambientSmall
             Choices(
                 listOf(Metric.Duration, Metric.Distance, Metric.AverageMoving, Metric.Max, Metric.Descent, Metric.Battery),
@@ -108,81 +197,41 @@ fun SettingsScreen(settings: Settings, onTest: () -> Unit, onLicenses: () -> Uni
                 val next = if (metric in small) small - metric else (small.toList().takeLast(1) + metric).toSet()
                 Store.change(Settings.AMBIENT_SMALL, next.joinToString(",") { it.id })
             }
-
-            Heading(S.string.measuring)
-            Toggle(S.string.screen_on, null, settings.keepScreenOn, Settings.SCREEN_ON)
-            Toggle(S.string.auto_stop, S.string.auto_stop_text, settings.autoStop, Settings.AUTO_STOP)
-            if (settings.autoStop) {
-                Text(stringResource(S.string.still_after), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
-                Choices(Settings.STILL_CHOICES, { it == (settings.stillMinutes ?: 0) }, { stillText(resources, it) }) { Store.change(Settings.STILL, it.toString()) }
-            }
-            Text(stringResource(S.string.limit), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
-            Choices(Settings.LIMIT_CHOICES, { it == settings.limitMinutes }, { limitText(resources, it) }) { Store.change(Settings.LIMIT, it.toString()) }
-            Text(stringResource(S.string.limit_text), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
-            Text(stringResource(S.string.quick_start), modifier = Modifier.padding(start = 4.dp, top = 6.dp))
-            Choices(Settings.QUICK_CHOICES, { it == settings.quickChoice }, { quickText(resources, it) }) { Store.change(Settings.QUICK, it.toString()) }
-            Toggle(S.string.ask_duration, S.string.ask_duration_text, settings.askDuration, Settings.ASK_DURATION)
-
-            Heading(S.string.lock_heading)
-            Toggle(S.string.lock_phone, S.string.lock_at_start_text, settings.lockAtStart(Source.Phone), Settings.lockKey(Source.Phone))
-            Toggle(S.string.lock_watch, S.string.lock_watch_text, settings.lockAtStart(Source.Watch), Settings.lockKey(Source.Watch))
-
-            Heading(S.string.warn_heading)
-            Choices(Settings.WARN_CHOICES, { it == settings.warnKmh }, { warnText(resources, SpeedFormat(settings.unit), it) }) { Store.change(Settings.WARN, it.toString()) }
-
-            Heading(S.string.devices)
-            Toggle(S.string.measure_both, S.string.measure_both_text, settings.measureBoth, Settings.BOTH)
-
-            val saved = remember { DeviceNotes.lastBackup(context) }
-            Item(
-                R.drawable.ic_backup, stringResource(S.string.backup),
-                stringResource(if (saved != null) R.string.backup_text else R.string.backup_check), Modifier.padding(top = 18.dp),
-                line = if (saved != null) stringResource(S.string.backup_last, saved) else stringResource(S.string.backup_never),
-            ) {
-                TextButton(onClick = { DeviceNotes.openBackupSettings(context) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.backup_open), fontSize = 16.sp) }
-            }
-
-            Heading(R.string.about)
-            val version = versionOf(context)
-            var taps by androidx.compose.runtime.remember { mutableIntStateOf(0) }
+        }
+        Sheet.Backup -> ChoiceSheet(S.string.backup, onClose) {
             Text(
-                stringResource(R.string.about_text, version),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // Seven taps start the self-test.
-                modifier = Modifier.padding(horizontal = 4.dp).clickable(interactionSource = null, indication = null) {
-                    if (++taps >= 7) {
-                        taps = 0
-                        onTest()
-                    }
-                },
+                if (saved != null) stringResource(S.string.backup_last, saved) else stringResource(S.string.backup_never),
+                fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 2.dp),
             )
-            val links = LocalUriHandler.current
-            val offer by OtherDevice.offer.collectAsStateWithLifecycle()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (offer != OtherDevice.Offer.None) {
-                    TextButton(onClick = { OtherDevice.open(context) }) {
-                        Text(
-                            stringResource(
-                                when (offer) {
-                                    OtherDevice.Offer.Opened -> S.string.look_watch
-                                    OtherDevice.Offer.Failed -> S.string.offer_failed
-                                    else -> S.string.get_on_watch
-                                },
-                            ),
-                            fontSize = 16.sp,
-                        )
-                    }
-                }
-                TextButton(onClick = { runCatching { links.openUri(SOURCE) } }) { Text(stringResource(R.string.source_code), fontSize = 16.sp) }
-                val privacy = stringResource(R.string.privacy_url)
-                TextButton(onClick = { runCatching { links.openUri(privacy) } }) { Text(stringResource(R.string.privacy), fontSize = 16.sp) }
-                TextButton(onClick = onLicenses) { Text(stringResource(R.string.licenses), fontSize = 16.sp) }
-                TextButton(onClick = onIntro) { Text(stringResource(R.string.intro_again), fontSize = 16.sp) }
-            }
+            Hint(if (saved != null) R.string.backup_text else R.string.backup_check)
+            FilledTonalButton(onClick = { DeviceNotes.openBackupSettings(context) }, modifier = Modifier.height(52.dp)) { Text(stringResource(R.string.backup_open), fontSize = 16.sp) }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun versionOf(context: android.content.Context): String =
-    androidx.compose.runtime.remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+private fun About(onTest: () -> Unit, onLicenses: () -> Unit, onIntro: () -> Unit) {
+    val context = LocalContext.current
+    val links = LocalUriHandler.current
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    var taps by remember { mutableIntStateOf(0) }
+    Text(
+        stringResource(R.string.about_text, version),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // Seven taps start the self-test.
+        modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 26.dp, bottom = 4.dp).clickable(interactionSource = null, indication = null) {
+            if (++taps >= 7) {
+                taps = 0
+                onTest()
+            }
+        },
+    )
+    val privacy = stringResource(R.string.privacy_url)
+    FlowRow {
+        TextButton(onClick = onIntro) { Text(stringResource(R.string.intro_again), fontSize = 16.sp) }
+        TextButton(onClick = { runCatching { links.openUri(privacy) } }) { Text(stringResource(R.string.privacy), fontSize = 16.sp) }
+        TextButton(onClick = onLicenses) { Text(stringResource(R.string.licenses), fontSize = 16.sp) }
+        TextButton(onClick = { runCatching { links.openUri(SOURCE) } }) { Text(stringResource(R.string.source_code), fontSize = 16.sp) }
+    }
+}

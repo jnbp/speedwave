@@ -23,7 +23,6 @@
     <string name="not_found">Diese Messung gibt es nicht mehr.</string>
     <string name="map_credit">© OpenStreetMap-Mitwirkende</string>
     <string name="synced">Gilt sofort auf Handy und Uhr.</string>
-    <string name="about">Über</string>
     <string name="about_text">Version %1$s. Kein Konto, keine Werbung, kein Tracking. Deine Messungen bleiben auf deinen Geräten und in deinem eigenen Google-Backup. Die Karte lädt ihre Bilder von openfreemap.org.</string>
     <string name="source_code">Quellcode</string>
     <string name="privacy">Datenschutz</string>
@@ -63,4 +62,22 @@
     <string name="day_review">Dein Tag</string>
     <string name="day_riding">In Fahrt</string>
     <string name="day_break">Pause</string>
+    <string name="group_before">Vor der Fahrt</string>
+    <string name="group_during">Unterwegs</string>
+    <string name="group_display">Anzeige</string>
+    <string name="row_quick">Kachel und Widget</string>
+    <string name="row_quick_text">So lange läuft ein Start von dort.</string>
+    <string name="row_warn">Tempo-Warnung</string>
+    <string name="row_warn_text">Vibriert, sobald du schneller bist.</string>
+    <string name="row_stop">Von selbst stoppen</string>
+    <string name="row_decimal">Kommastelle</string>
+    <string name="row_screen">Bildschirm anlassen</string>
+    <string name="row_both">Beide messen</string>
+    <string name="row_always">Always-on der Uhr</string>
+    <string name="home_empty">Hier entsteht deine erste Fahrt</string>
+    <string name="home_empty_text">Drück auf Start und fahr los.</string>
+    <string name="home_empty_peak">Dein Maximum</string>
+    <string name="row_lock">Sperre</string>
+    <string name="row_decimal_text">Aus: eine ruhige ganze Zahl.</string>
+    <string name="row_screen_text">Beim Messen.</string>
 </resources>

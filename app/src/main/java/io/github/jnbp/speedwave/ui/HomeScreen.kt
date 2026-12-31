@@ -73,7 +73,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -140,9 +139,7 @@ fun HomeScreen(settings: Settings, onStart: (Int) -> Unit, onOpen: (String) -> U
         if (offer != OtherDevice.Offer.None && !declined) WatchOffer(offer)
         val entries = history
         if (entries != null && entries.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            }
+            FirstRide(Modifier.weight(1f))
         } else {
             LazyColumn(
                 Modifier.weight(1f),

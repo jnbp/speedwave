@@ -24,7 +24,6 @@
     <string name="not_found">This measurement is no longer here.</string>
     <string name="map_credit">© OpenStreetMap contributors</string>
     <string name="synced">Applies to phone and watch at once.</string>
-    <string name="about">About</string>
     <string name="about_text">Version %1$s. No account, no ads, no tracking. Your measurements stay on your devices and in your own Google backup. The map loads its images from openfreemap.org.</string>
     <string name="source_code">Source code</string>
     <string name="privacy">Privacy</string>
@@ -64,4 +63,22 @@
     <string name="day_review">Your day</string>
     <string name="day_riding">Riding</string>
     <string name="day_break">Break</string>
+    <string name="group_before">Before the ride</string>
+    <string name="group_during">On the way</string>
+    <string name="group_display">Display</string>
+    <string name="row_quick">Tile and widget</string>
+    <string name="row_quick_text">How long a start from there runs.</string>
+    <string name="row_warn">Speed warning</string>
+    <string name="row_warn_text">Vibrates as soon as you are faster.</string>
+    <string name="row_stop">Stop by itself</string>
+    <string name="row_decimal">Decimal</string>
+    <string name="row_screen">Keep screen on</string>
+    <string name="row_both">Measure on both</string>
+    <string name="row_always">Always-on display</string>
+    <string name="home_empty">Your first ride takes shape here</string>
+    <string name="home_empty_text">Press Start and go.</string>
+    <string name="home_empty_peak">Your maximum</string>
+    <string name="row_lock">Lock</string>
+    <string name="row_decimal_text">Off: a calm whole number.</string>
+    <string name="row_screen_text">While measuring.</string>
 </resources>
