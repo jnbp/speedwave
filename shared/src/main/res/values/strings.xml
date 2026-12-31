@@ -35,7 +35,7 @@
     <string name="link_lost">Out of reach. The other device keeps measuring.</string>
     <string name="settings">Settings</string>
     <string name="unit">Unit</string>
-    <string name="profile">Sport</string>
+    <string name="profile">Activity</string>
     <string name="profile_none">Any activity</string>
     <string name="profile_snow">Skiing, snowboarding</string>
     <string name="profile_skateboard">Skateboarding</string>

@@ -36,7 +36,7 @@
     <string name="rides">Fahrten</string>
     <string name="longest">Längste Fahrt</string>
     <string name="per_month">Strecke pro Monat</string>
-    <string name="per_activity">Bestwerte nach Sportart</string>
+    <string name="per_activity">Bestwerte nach Aktivität</string>
     <string name="picture_top">Höchsttempo</string>
     <string name="intro_text">Drück auf Start und fahr los. Mehr ist es nicht.</string>
     <string name="intro_permissions">Zwei Freigaben, dann läuft’s</string>

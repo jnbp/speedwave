@@ -13,13 +13,13 @@ HANDY UND UHR
 
 DANACH
 • Jede Fahrt zwischen zwei Stopps mit eigenem Maximum
-• Dein Bestwert je Sportart und dein Jahr auf einen Blick
+• Dein Bestwert je Aktivität und dein Jahr auf einen Blick
 • Ein Bild zum Teilen oder die ganze Messung als GPX-Datei
 
 SO WIE DU WILLST
 • Tacho mit Drehskala, Bogen oder Zeiger, in den Farben deines Hintergrundbilds
 • km/h, mph oder m/s
-• Sportarten sind freiwillig: Beim Skifahren zählt der Lift nicht mit, beim Skateboarden siehst du deinen besten Push
+• Aktivitäten sind freiwillig: Beim Skifahren zählt der Lift nicht mit, beim Skateboarden siehst du deinen besten Push
 • Vibriert bei einem neuen Maximum oder über einem Tempo, das du festlegst
 • Endet von selbst nach langem Stillstand oder nach einer Zeit, die du wählst
 

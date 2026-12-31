@@ -1,5 +1,8 @@
 package io.github.jnbp.speedwave.shared
 
+import android.os.Build
+import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -60,5 +63,28 @@ object Buzz {
     fun click() {
         val vibrator: Vibrator = Speedwave.app.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
         runCatching { vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) }
+    }
+
+    private var lastNotch = 0L
+
+    /** A line of a wheel passes the mark: a soft tick, or a firm click at a choice. */
+    fun notch(choice: Boolean) {
+        val now = SystemClock.uptimeMillis()
+        // Closer together they would blur into a hum.
+        if (!choice && now - lastNotch < 30) return
+        lastNotch = now
+        val vibrator: Vibrator = Speedwave.app.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
+        val fine = vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK, VibrationEffect.Composition.PRIMITIVE_LOW_TICK)
+        val effect = when {
+            fine && choice -> VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.75f).compose()
+            fine -> VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.55f).compose()
+            choice -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+            // Simple motors only know one strength: the small lines stay silent.
+            else -> return
+        }
+        runCatching {
+            // As touch: silent for those who switched that off on their phone.
+            if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)) else vibrator.vibrate(effect)
+        }
     }
 }

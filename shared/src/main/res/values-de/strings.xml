@@ -35,8 +35,8 @@
     <string name="link_lost">Keine Verbindung. Das andere Gerät misst weiter.</string>
     <string name="settings">Einstellungen</string>
     <string name="unit">Einheit</string>
-    <string name="profile">Sportart</string>
-    <string name="profile_none">Alles</string>
+    <string name="profile">Aktivität</string>
+    <string name="profile_none">Jede Aktivität</string>
     <string name="profile_snow">Ski, Snowboard</string>
     <string name="profile_skateboard">Skateboard</string>
     <string name="profile_bike">Fahrrad</string>
@@ -208,7 +208,7 @@
     <string name="new_record">Neuer Rekord</string>
     <string name="decimal">Tempo mit Kommastelle</string>
     <string name="buzz_where_now">Vibriert: %1$s</string>
-    <string name="buzz_record_text">Eine Stufe stärker. Mit gewählter Sportart zählen nur deren Fahrten.</string>
+    <string name="buzz_record_text">Eine Stufe stärker. Mit gewählter Aktivität zählen nur deren Fahrten.</string>
     <string name="voice_sample">Beispielfahrt abspielen</string>
     <string name="voice_heard">Das hörst du unterwegs</string>
     <string name="voice_mute_hint">Tippe auf einen Satz, den du nie hören willst.</string>

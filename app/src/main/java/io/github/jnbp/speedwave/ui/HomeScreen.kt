@@ -1,7 +1,16 @@
 package io.github.jnbp.speedwave.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -160,9 +170,9 @@ private fun StartPanel(settings: Settings, onStart: (Int) -> Unit, onTest: () ->
     val resources = context.resources
     val ground = LocalGround.current
     val choices = Settings.LIMIT_CHOICES
-    val wheel = rememberWheel(choices.size, nearest(choices, settings.limitMinutes))
+    val wheel = rememberWheel(choices.size, nearest(choices, settings.limitMinutes), fine = true)
     // Changed on the watch or in the settings.
-    LaunchedEffect(settings.limitMinutes) { nearest(choices, settings.limitMinutes).let { if (it != wheel.index) wheel.go(it) } }
+    LaunchedEffect(settings.limitMinutes) { nearest(choices, settings.limitMinutes).let { if (it != wheel.index && !wheel.held) wheel.go(it) } }
     val index = wheel.index
     LaunchedEffect(index) {
         delay(350)
@@ -185,19 +195,30 @@ private fun StartPanel(settings: Settings, onStart: (Int) -> Unit, onTest: () ->
                 val unit = settings.unit.label
                 Pill("0–${settings.sprintTarget} $unit", ink, Settings.SPRINT_CHOICES, { it == settings.sprintTarget }, { "0–$it $unit" }) { Store.change(Settings.SPRINT, it.toString()) }
             }
-            Pill(stringResource(if (settings.profile == Profile.None) S.string.profile else settings.profile.label), ink, Profile.entries, { it == settings.profile }, { stringResource(it.label) }) {
+            Pill(stringResource(settings.profile.label), ink, Profile.entries, { it == settings.profile }, { stringResource(it.label) }) {
                 Store.change(Settings.PROFILE, it.id)
                 // The sport proposes what to count; it can be changed again right away.
                 Store.change(Settings.MODE, it.mode.id)
             }
         }
         if (Speedwave.isDebug) TextButton(onClick = onTest, modifier = Modifier.height(44.dp)) { Text(stringResource(S.string.test_start), color = ink, fontSize = 15.sp) }
-        val whole = choices[index] == Settings.DAY
+        // What stands under the mark right now; [index] is where the wheel will come to rest.
+        val passing by remember { derivedStateOf { wheel.position.roundToInt().coerceIn(choices.indices) } }
+        val whole = choices[passing] == Settings.DAY
         Row(
             Modifier.padding(top = 10.dp).clip(RoundedCornerShape(22.dp)).then(if (whole) Modifier.clickable(onClick = onDay) else Modifier).padding(horizontal = 16.dp).height(46.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(limitText(resources, choices[index]), color = ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            // Rolls on in the direction the wheel turns.
+            AnimatedContent(
+                passing, contentAlignment = Alignment.Center, label = "duration",
+                transitionSpec = {
+                    val way = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(spring(0.7f, 700f)) { way * it / 2 } + fadeIn(tween(110)) + scaleIn(spring(0.6f, 700f), 0.8f))
+                        .togetherWith(slideOutHorizontally(spring(1f, 900f)) { -way * it / 2 } + fadeOut(tween(90)))
+                        .using(SizeTransform(clip = false) { _, _ -> spring(0.8f, 700f) })
+                },
+            ) { Text(limitText(resources, choices[it]), color = ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
             if (whole) {
                 Text(dayNowText(context, settings.dayEnd), color = ink, fontSize = 17.sp, maxLines = 1)
                 Icon(painterResource(R.drawable.ic_expand), stringResource(S.string.day_end), Modifier.size(20.dp), tint = ink)
@@ -205,7 +226,7 @@ private fun StartPanel(settings: Settings, onStart: (Int) -> Unit, onTest: () ->
         }
         val spoken = limitText(resources, choices[index])
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(62.dp).semantics {
+            Modifier.fillMaxWidth().height(76.dp).semantics {
                 contentDescription = resources.getString(S.string.duration_setting)
                 stateDescription = spoken
                 progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..(choices.size - 1f), choices.size - 2)
@@ -217,17 +238,14 @@ private fun StartPanel(settings: Settings, onStart: (Int) -> Unit, onTest: () ->
             Canvas(
                 Modifier.fillMaxSize()
                     .draggable(
-                        rememberDraggableState { wheel.turn(-it / spacing) }, Orientation.Horizontal,
-                        onDragStopped = { velocity ->
-                            wheel.turn((-velocity / spacing * 0.16f).coerceIn(-3f, 3f))
-                            wheel.settle()
-                        },
+                        rememberDraggableState { wheel.pull(-it / spacing) }, Orientation.Horizontal,
+                        onDragStopped = { velocity -> wheel.fling(-velocity / spacing) },
                     )
                     .pointerInput(Unit) { detectTapGestures { wheel.go((wheel.position + (it.x - wide / 2f) / spacing).roundToInt()) } },
             ) {
                 flatWheel(
                     wheel.position, choices.map { wheelNumber(resources, it) + if (it >= 60 && it != Settings.DAY) " h" else "" }, spacing, ink, lerp(ground.key, Color(0xFFFFE0B8), day),
-                    measurer, TextStyle(fontFamily = TextFont, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                    measurer, TextStyle(fontFamily = TextFont, fontSize = 16.sp, fontWeight = FontWeight.SemiBold), wheel.kick,
                 )
             }
         }
@@ -237,7 +255,7 @@ private fun StartPanel(settings: Settings, onStart: (Int) -> Unit, onTest: () ->
         val pressed by touch.collectIsPressedAsState()
         val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, spring(dampingRatio = 0.5f, stiffness = 600f), label = "corner")
         Button(
-            // What the wheel shows, even if it was turned only a moment ago.
+            // Where the wheel comes to rest, even if it still turns.
             onClick = { onStart(choices[wheel.index]) },
             interactionSource = touch,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(88.dp),

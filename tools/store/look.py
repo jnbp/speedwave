@@ -115,6 +115,15 @@ def phone(apk):
         open_app(".MainActivity", text["start"])
         save(OUT, "look_home")
         wheel = (width // 2, int(height * 0.79))
+        # Halfway between two choices, the finger still on the wheel.
+        shell(f"input motionevent DOWN {int(width * .7)} {wheel[1]}")
+        for part in (.64, .56, .48, .39):
+            shell(f"input motionevent MOVE {int(width * part)} {wheel[1]}")
+        time.sleep(1)
+        save(OUT, "look_home_turning")
+        shell(f"input motionevent UP {int(width * .39)} {wheel[1]}")
+        time.sleep(1.5)
+        save(OUT, "look_home_turned")
         for _ in range(4):
             shell(f"input swipe {int(width * .85)} {wheel[1]} {int(width * .15)} {wheel[1]} 250")
             time.sleep(1)
