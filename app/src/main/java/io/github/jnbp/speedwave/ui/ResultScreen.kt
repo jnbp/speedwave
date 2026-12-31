@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -40,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,11 +51,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import io.github.jnbp.speedwave.R
 import io.github.jnbp.speedwave.core.Curve
+import io.github.jnbp.speedwave.core.Mode
+import io.github.jnbp.speedwave.core.SegmentKind
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.Source
 import io.github.jnbp.speedwave.core.SpeedFormat
+import io.github.jnbp.speedwave.core.Summary
 import io.github.jnbp.speedwave.core.gpxOf
 import io.github.jnbp.speedwave.shared.DayChart
+import io.github.jnbp.speedwave.shared.DayStrip
 import io.github.jnbp.speedwave.shared.MiniChart
 import io.github.jnbp.speedwave.shared.Result
 import io.github.jnbp.speedwave.shared.Store
@@ -61,9 +67,7 @@ import io.github.jnbp.speedwave.shared.accelerations
 import io.github.jnbp.speedwave.shared.label
 import io.github.jnbp.speedwave.shared.numberStyle
 import io.github.jnbp.speedwave.shared.rememberGrowth
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import io.github.jnbp.speedwave.shared.text
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -71,6 +75,10 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import io.github.jnbp.speedwave.shared.R as S
 
 @Composable
@@ -95,6 +103,7 @@ private fun ResultPage(result: Result, settings: Settings, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val format = SpeedFormat(settings.unit)
     val summary = result.summary
+    val resources = context.resources
     val ground = LocalGround.current
     val colors = LocalSpeedColors.current
     var onMap by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +112,8 @@ private fun ResultPage(result: Result, settings: Settings, onDone: () -> Unit) {
     val date = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
     val curves = remember(result) { summary.runs.mapIndexed { i, run -> Curve.of(result.engine.points, run, i + 1, 60) } }
     val fastest = summary.runs.indexOf(summary.fastest)
+    val mode = summary.mode(result)
+    val runs = mode == Mode.Descents || result.session.profile.lifts
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
         Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -136,8 +147,28 @@ private fun ResultPage(result: Result, settings: Settings, onDone: () -> Unit) {
                     }
                 }
             }
+            if (result.session.counting.day) item { DayCard(result) }
             item {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (mode != Mode.All) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        when (mode) {
+                            Mode.Laps -> {
+                                Value(stringResource(S.string.laps), summary.laps.size.toString())
+                                summary.bestLap?.let { Value(stringResource(S.string.best), SpeedFormat.lap(it.ms)) }
+                                if (summary.laps.isNotEmpty()) Value(stringResource(S.string.average), SpeedFormat.lap(summary.laps.sumOf { it.ms } / summary.laps.size))
+                            }
+                            Mode.Sprint -> {
+                                Value(stringResource(S.string.attempts), summary.sprints.size.toString())
+                                summary.bestSprint?.let { Value(stringResource(S.string.best_sprint_short), stringResource(S.string.seconds_short, SpeedFormat.lap(it.ms))) }
+                                Value(stringResource(S.string.sprint_target), "${format.value(result.session.counting.target).roundToInt()} ${format.unit.label}")
+                            }
+                            else -> {
+                                Value(stringResource(S.string.descents), summary.runs.size.toString())
+                                Value(stringResource(S.string.down), format.height(summary.runDrop))
+                                summary.runs.maxOfOrNull { it.drop }?.let { Value(stringResource(R.string.longest_descent), format.height(it)) }
+                            }
+                        }
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Value(stringResource(S.string.distance), format.distance(summary.distance))
                         Value(stringResource(S.string.average_moving), format.fine(summary.averageMoving))
@@ -170,14 +201,21 @@ private fun ResultPage(result: Result, settings: Settings, onDone: () -> Unit) {
                     }
                 }
             }
-            itemsIndexed(summary.runs) { i, run ->
+            if (mode == Mode.Laps) itemsIndexed(summary.laps) { i, lap ->
+                Line(resources.getString(S.string.lap_number, lap.number), format.fine(lap.max), SpeedFormat.lap(lap.ms), best = lap === summary.bestLap, last = i == summary.laps.lastIndex)
+            } else if (mode == Mode.Sprint) itemsIndexed(summary.sprints) { i, sprint ->
+                Line(
+                    resources.getString(S.string.attempt_number, sprint.number), "", resources.getString(S.string.seconds_short, SpeedFormat.lap(sprint.ms)),
+                    best = sprint === summary.bestSprint, last = i == summary.sprints.lastIndex,
+                )
+            } else itemsIndexed(summary.runs) { i, run ->
                 Column(Modifier.padding(horizontal = 24.dp)) {
                     HorizontalDivider(color = ground.line)
                     Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(stringResource(S.string.run, i + 1), color = ground.on, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(76.dp))
+                        Text(stringResource(if (mode == Mode.Descents) S.string.descent_number else S.string.run, i + 1), color = ground.on, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.width(if (mode == Mode.Descents) 96.dp else 76.dp))
                         MiniChart(curves[i].speeds.asList(), if (i == fastest) ground.key else ground.on.copy(alpha = 0.45f), Modifier.weight(1f).height(38.dp), top = summary.max)
                         Text(
-                            if (result.session.profile.lifts) format.height(run.drop) else format.distance(run.distance),
+                            if (runs) format.height(run.drop) else format.distance(run.distance),
                             color = ground.on, fontSize = 15.sp,
                         )
                         Text(format.fine(run.max), color = ground.on, style = numberStyle(21.sp))
@@ -221,6 +259,65 @@ private fun ResultPage(result: Result, settings: Settings, onDone: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+private fun Summary.mode(result: Result): Mode = result.session.counting.mode.takeIf { it != Mode.Laps || laps.isNotEmpty() }?.takeIf { it != Mode.Sprint || sprints.isNotEmpty() } ?: Mode.All
+
+/** A lap or an attempt; the best one stands out. */
+@Composable
+private fun Line(name: String, small: String, value: String, best: Boolean, last: Boolean) {
+    val ground = LocalGround.current
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        HorizontalDivider(color = ground.line)
+        Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(name, color = ground.on, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(small, color = ground.on, fontSize = 15.sp)
+            Text(
+                value, color = if (best) ground.onKey else ground.on, style = numberStyle(20.sp),
+                modifier = if (best) Modifier.background(ground.key, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 5.dp) else Modifier.padding(horizontal = 12.dp),
+            )
+        }
+        if (last) HorizontalDivider(color = ground.line)
+    }
+}
+
+/** The whole day in one bar, and how long one really rode. */
+@Composable
+private fun DayCard(result: Result) {
+    val ground = LocalGround.current
+    val summary = result.summary
+    val context = LocalContext.current
+    val lifts = summary.parts.filter { it.kind == SegmentKind.Lift }
+    val riding = summary.parts.filter { it.kind != SegmentKind.Lift }.sumOf { it.endMs - it.startMs }
+    val lifted = lifts.sumOf { it.endMs - it.startMs }
+    val rest = ground.on.copy(alpha = 0.18f)
+    val up = ground.on.copy(alpha = 0.6f)
+    Column(Modifier.padding(horizontal = 24.dp).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.day_review), color = ground.on, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        DayStrip(summary.parts, summary.startMs, result.session.endMs, ground.key, up, rest, Modifier.fillMaxWidth().height(34.dp))
+        val clock = android.text.format.DateFormat.getTimeFormat(context)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clock.format(java.util.Date(summary.startMs)), color = ground.on, fontSize = 14.sp)
+            Text(clock.format(java.util.Date(result.session.endMs)), color = ground.on, fontSize = 14.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Key(ground.key, stringResource(R.string.day_riding), SpeedFormat.minutes(riding))
+            if (lifted > 0) Key(up, stringResource(S.string.uphill), SpeedFormat.minutes(lifted))
+            Key(rest, stringResource(R.string.day_break), SpeedFormat.minutes(result.session.endMs - summary.startMs - riding - lifted))
+        }
+    }
+}
+
+@Composable
+private fun Key(color: Color, name: String, value: String) {
+    val ground = LocalGround.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(12.dp).background(color, CircleShape))
+        Column {
+            Text(name, color = ground.on, fontSize = 13.sp)
+            Text(value, color = ground.on, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

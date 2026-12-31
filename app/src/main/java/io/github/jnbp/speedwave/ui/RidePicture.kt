@@ -4,11 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.drawText
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.createBitmap
 import io.github.jnbp.speedwave.R
 import io.github.jnbp.speedwave.core.Curve
+import io.github.jnbp.speedwave.core.Mode
 import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.shared.Result
@@ -52,9 +56,15 @@ fun ridePicture(context: Context, result: Result, curves: List<Curve>, format: S
         canvas.drawPath(path, paint(1f, if (i == fastest) ground.key else ground.chip))
     }
     canvas.drawRect(0f, floor, WIDTH.toFloat(), HEIGHT.toFloat(), paint(1f, ground.chip))
+    val counting = result.session.counting
     val values = listOf(
-        context.getString(S.string.distance) to format.distance(summary.distance),
-        context.getString(S.string.average_moving) to format.fine(summary.averageMoving),
+        when {
+            counting.mode == Mode.Descents -> context.getString(S.string.descents) to summary.runs.size.toString()
+            counting.mode == Mode.Laps && summary.bestLap != null -> context.getString(S.string.best) to SpeedFormat.lap(summary.bestLap?.ms ?: 0)
+            counting.mode == Mode.Sprint && summary.bestSprint != null -> context.getString(S.string.best_sprint_short) to context.getString(S.string.seconds_short, SpeedFormat.lap(summary.bestSprint?.ms ?: 0))
+            else -> context.getString(S.string.average_moving) to format.fine(summary.averageMoving)
+        },
+        if (counting.mode == Mode.Descents) context.getString(S.string.down) to format.height(summary.runDrop) else context.getString(S.string.distance) to format.distance(summary.distance),
         context.getString(S.string.duration) to SpeedFormat.duration(summary.elapsedMs),
     )
     val slot = (WIDTH - 2 * SIDE) / values.size

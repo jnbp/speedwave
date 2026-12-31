@@ -2,6 +2,7 @@ package io.github.jnbp.speedwave.core
 
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.pow
 
 enum class SegmentKind { Run, Lift, Other }
 
@@ -39,11 +40,19 @@ data class Summary(
     val onLift: Boolean,
     /** Time since the last movement. */
     val stillMs: Long,
+    /** Everything that moved, lifts included, in order. */
+    val parts: List<Segment> = emptyList(),
+    val laps: List<Lap> = emptyList(),
+    val sprints: List<Sprint> = emptyList(),
 ) {
     val elapsedMs: Long get() = (lastMs - startMs).coerceAtLeast(0)
     val averageMoving: Float get() = if (movingMs > 0) (distance / (movingMs / 1000.0)).toFloat() else 0f
     val averageTotal: Float get() = if (elapsedMs > 0) (distance / (elapsedMs / 1000.0)).toFloat() else 0f
     val fastest: Segment? get() = runs.maxByOrNull { it.max }
+    /** Metres down on the runs alone. */
+    val runDrop: Float get() = runs.sumOf { it.drop.coerceAtLeast(0f).toDouble() }.toFloat()
+    val bestLap: Lap? get() = laps.minByOrNull { it.ms }
+    val bestSprint: Sprint? get() = sprints.minByOrNull { it.ms }
     val bestPush: Float get() = runs.maxOfOrNull { it.push } ?: 0f
 }
 
@@ -54,8 +63,18 @@ data class Summary(
  * guarded twice: a jump no board, bike or car can make is held back until the next fix confirms
  * it, and a peak counts only as far as a neighbouring fix supports it.
  */
-class SpeedEngine(val profile: Profile, private val startMs: Long) {
+class SpeedEngine(val profile: Profile, private val startMs: Long, val counting: Counting = Counting()) {
     private val track = ArrayList<TrackPoint>()
+
+    /** Ways up are told from ways down. */
+    private val splits = profile.lifts || counting.mode == Mode.Descents
+    private val pauseMs = if (counting.mode == Mode.Descents) max(profile.pauseMs, DESCENT_PAUSE_MS) else profile.pauseMs
+    private val minDrop = if (profile.lifts) RUN_MIN_DROP else SMALL_DROP
+    internal val laps = if (counting.mode == Mode.Laps) LapCounter(track) else null
+    internal val sprints = if (counting.mode == Mode.Sprint) SprintCounter(track, counting.target) else null
+
+    /** Highest point of the way up, lowest of the way down going on. */
+    private var turnIndex = -1
     private val closed = ArrayList<Segment>()
     private var last: Fix? = null
     private var pending: Fix? = null
@@ -73,6 +92,7 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
     private var anchor: Fix? = null
 
     private var smoothAlt = Float.NaN
+    private var altMs = 0L
     private var refAlt = Float.NaN
     private var ascent = 0f
     private var descent = 0f
@@ -131,6 +151,8 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
             (fix.speedAcc.isNaN() || fix.speedAcc <= TRUST_SPEED)
         track += TrackPoint(fix.timeMs, fix.lat, fix.lon, fix.speed, climb(fix), trusted)
         val index = track.lastIndex
+        laps?.follow()
+        sprints?.follow()
         val from = anchor
         val reach = max(LEFT_METRES, if (fix.accuracy.isNaN()) 0f else fix.accuracy * 2)
         val left = from == null || metresBetween(from.lat, from.lon, fix.lat, fix.lon) > reach
@@ -140,24 +162,26 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
             if (openFrom < 0) {
                 closeIfPaused()
                 // One moving fix may be noise, the second one starts the run (at the first).
-                if (index > 0 && track[index - 1].speed > 0f && fix.timeMs - track[index - 1].timeMs < profile.pauseMs) {
+                if (index > 0 && track[index - 1].speed > 0f && fix.timeMs - track[index - 1].timeMs < pauseMs) {
                     openFrom = max(index - 2, 0).let { if (track[it].speed == 0f || it == 0) it else index - 1 }
                     openKind = SegmentKind.Run
                 }
-            } else if (fix.timeMs - lastMoveMs > profile.pauseMs) {
+            } else if (fix.timeMs - lastMoveMs > pauseMs) {
                 close(stopIndex())
             }
             lastMoveMs = fix.timeMs
             lastMoveIndex = index
         }
-        if (profile.lifts && openFrom >= 0) watchLift(index)
+        if (splits && openFrom >= 0) watchLift(index)
+        if (counting.mode == Mode.Descents) watchTurn(index)
         closeIfPaused()
     }
 
     /** Height smoothed against the noise of GPS; totals move only in steps of [HEIGHT_STEP]. */
     private fun climb(fix: Fix): Float {
         if (fix.alt.isNaN()) return smoothAlt
-        smoothAlt = if (smoothAlt.isNaN()) fix.alt else smoothAlt + (fix.alt - smoothAlt) * 0.25f
+        smoothAlt = if (smoothAlt.isNaN()) fix.alt else smoothAlt + (fix.alt - smoothAlt) * (1f - 0.75f.pow(((fix.timeMs - altMs) / 1000f).coerceIn(1f, 30f)))
+        altMs = fix.timeMs
         if (refAlt.isNaN()) refAlt = smoothAlt
         val change = smoothAlt - refAlt
         if (abs(change) >= HEIGHT_STEP) {
@@ -187,6 +211,30 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
         }
     }
 
+    /** Ways up too slow or too fast to look like a lift: pushed, ridden, or taken by a shuttle. */
+    private fun watchTurn(index: Int) {
+        if (openFrom < 0 || track[index].alt.isNaN()) {
+            turnIndex = -1
+            return
+        }
+        if (turnIndex < openFrom || track[turnIndex].alt.isNaN()) turnIndex = openFrom
+        val turn = track[turnIndex].alt
+        val now = track[index].alt
+        if (openKind == SegmentKind.Lift) {
+            if (now >= turn) turnIndex = index else if (turn - now >= TURN_DOWN) turn(index, SegmentKind.Run)
+        } else {
+            if (now <= turn) turnIndex = index else if (now - turn >= TURN_UP) turn(index, SegmentKind.Lift)
+        }
+    }
+
+    private fun turn(index: Int, kind: SegmentKind) {
+        val at = turnIndex
+        close(at)
+        openFrom = at
+        openKind = kind
+        turnIndex = index
+    }
+
     /** Where the last ride came to rest: the braking to zero still belongs to it. */
     private fun stopIndex(): Int {
         if (lastMoveIndex < 0) return lastMoveIndex
@@ -197,7 +245,7 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
     private fun closeIfPaused() {
         if (openFrom < 0) return
         // A lift stands still now and then; that does not end the ride.
-        val limit = if (openKind == SegmentKind.Lift) max(profile.pauseMs, LIFT_STOP_MS) else profile.pauseMs
+        val limit = if (openKind == SegmentKind.Lift) max(pauseMs, LIFT_STOP_MS) else pauseMs
         if (nowMs - lastMoveMs > limit) close(stopIndex())
     }
 
@@ -232,7 +280,7 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
         val drop = track[from].alt - track[to].alt
         val counted = when {
             kind == SegmentKind.Lift -> SegmentKind.Lift
-            profile.lifts && !drop.isNaN() && drop < RUN_MIN_DROP -> SegmentKind.Other
+            splits && !drop.isNaN() && drop < minDrop -> SegmentKind.Other
             distance < RUN_MIN_METRES -> SegmentKind.Other
             else -> SegmentKind.Run
         }
@@ -306,6 +354,9 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
             current = current,
             onLift = open?.kind == SegmentKind.Lift,
             stillMs = nowMs - realMoveMs,
+            parts = all,
+            laps = laps?.laps.orEmpty().toList(),
+            sprints = sprints?.sprints.orEmpty().toList(),
         )
     }
 
@@ -337,12 +388,16 @@ class SpeedEngine(val profile: Profile, private val startMs: Long) {
         const val LIFT_MAX_SPEED = 13f
         const val LIFT_STOP_MS = 5 * 60_000L
         const val RUN_MIN_DROP = 15f
+        const val SMALL_DROP = 8f
+        const val TURN_UP = 20f
+        const val TURN_DOWN = 8f
+        const val DESCENT_PAUSE_MS = 90_000L
         const val RUN_MIN_METRES = 20.0
         const val SPRINT_START = 1.4f
         const val PUSH_WINDOW_MS = 2_500L
 
-        fun replay(fixes: List<Fix>, profile: Profile, startMs: Long, endMs: Long): Pair<Summary, List<TrackPoint>> {
-            val engine = SpeedEngine(profile, startMs)
+        fun replay(fixes: List<Fix>, profile: Profile, startMs: Long, endMs: Long, counting: Counting = Counting()): Pair<Summary, List<TrackPoint>> {
+            val engine = SpeedEngine(profile, startMs, counting)
             fixes.forEach { engine.add(it) }
             return engine.finished(endMs) to engine.points
         }

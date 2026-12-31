@@ -21,6 +21,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.jnbp.speedwave.core.Fix
+import io.github.jnbp.speedwave.core.GpsPace
 
 /**
  * Keeps the receiver on between start and stop, and nothing after that. The receiver of this
@@ -32,6 +33,8 @@ class RecordingService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val height = Barometer()
     private var leaving = false
+    private var pace = GpsPace.FULL_MS
+    private val power by lazy { getSystemService(PowerManager::class.java) }
 
     private val onLocation = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -60,11 +63,17 @@ class RecordingService : Service() {
         override fun run() {
             val now = System.currentTimeMillis()
             if (Recorder.demo) Recorder.demoFix(now)
-            val state = Recorder.onTick(now)
+            val awake = power.isInteractive
+            // A day without an end outlasts the limit, which only guards against being forgotten.
+            wakeLock?.let { if (!it.isHeld) it.acquire(MAX_MS) }
+            val state = Recorder.onTick(now, awake)
             if (!Recorder.running) return
+            if (Recorder.paceMs != pace) receive()
             if (state != null) {
                 Link.sendLive(state)
-                if (now / 1000 % NOTICE_STEP == 0L && Recorder.running) Notices.update(this@RecordingService, state)
+                // Seen on the lock screen or in the status bar: closer behind.
+                val step = if (awake && Recorder.viewers == 0) SEEN_STEP else NOTICE_STEP
+                if (now / 1000 % step == 0L && Recorder.running) Notices.update(this@RecordingService, state)
             }
             handler?.postDelayed(this, 1000 - System.currentTimeMillis() % 1000)
         }
@@ -103,14 +112,23 @@ class RecordingService : Service() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "speedwave:recording").apply { acquire(MAX_MS) }
         on.post(tick)
         if (Recorder.demo) return
+        receive()
+        height.start(this, on)
+    }
+
+    /** Asks the receiver at the pace of the moment; a new request takes the place of the one before. */
+    @SuppressLint("MissingPermission")
+    private fun receive() {
+        pace = Recorder.paceMs
+        val looper = thread?.looper ?: return
+        if (Recorder.demo) return
         val locations = getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.FUSED_PROVIDER).firstOrNull { locations.hasProvider(it) }
+        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.FUSED_PROVIDER).firstOrNull { locations.hasProvider(it) } ?: return
         try {
-            if (provider != null) locations.requestLocationUpdates(provider, 1000L, 0f, onLocation, worker.looper)
+            locations.requestLocationUpdates(provider, pace, 0f, onLocation, looper)
         } catch (e: SecurityException) {
             Log.w(TAG, "location permission taken away", e)
         }
-        height.start(this, on)
     }
 
     private fun leave() {
@@ -172,6 +190,7 @@ class RecordingService : Service() {
 
         private const val OLD_MS = 60_000L
         private const val NOTICE_STEP = 5L
+        private const val SEEN_STEP = 2L
         private const val MAX_MS = 16 * 60 * 60_000L
 
         internal fun launch(context: Context): Boolean = try {

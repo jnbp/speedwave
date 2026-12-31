@@ -32,6 +32,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,6 +57,7 @@ import io.github.jnbp.speedwave.R
 import io.github.jnbp.speedwave.core.DialStyle
 import io.github.jnbp.speedwave.core.LiveState
 import io.github.jnbp.speedwave.core.MainView
+import io.github.jnbp.speedwave.core.Mode
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.Source
 import io.github.jnbp.speedwave.core.SpeedFormat
@@ -66,9 +69,12 @@ import io.github.jnbp.speedwave.shared.Recorder
 import io.github.jnbp.speedwave.shared.RunChart
 import io.github.jnbp.speedwave.shared.SelfTest
 import io.github.jnbp.speedwave.shared.Store
+import io.github.jnbp.speedwave.shared.TouchLock
+import io.github.jnbp.speedwave.shared.calmSpeed
 import io.github.jnbp.speedwave.shared.label
 import io.github.jnbp.speedwave.shared.limitText
 import io.github.jnbp.speedwave.shared.numberStyle
+import io.github.jnbp.speedwave.shared.partText
 import kotlinx.coroutines.delay
 import io.github.jnbp.speedwave.shared.R as S
 
@@ -81,7 +87,8 @@ fun LiveScreen(live: LiveState?, settings: Settings, onSettings: () -> Unit, onJ
     val format = SpeedFormat(settings.unit)
     val mirrored = state.source != Source.Phone
     val tested by SelfTest.view.collectAsStateWithLifecycle()
-    val view = tested ?: settings.view(Source.Phone)
+    val view = tested ?: settings.view(Source.Phone, state.counting.mode)
+    val locked by TouchLock.locked.collectAsStateWithLifecycle()
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -109,14 +116,16 @@ fun LiveScreen(live: LiveState?, settings: Settings, onSettings: () -> Unit, onJ
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On top of everything else: it takes the touches meant for what lies behind.
+        if (locked) LockedScreen(Modifier.zIndex(1f))
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
-                Stage(state, view, settings, format, now, mirrored, onSettings, Modifier.weight(1f).fillMaxHeight())
+                Stage(state, view, settings, format, now, mirrored, locked, onSettings, Modifier.weight(1f).fillMaxHeight())
                 Panel(state, view, settings, format, mirrored, onJoin, Modifier.width(360.dp).fillMaxHeight().background(LocalGround.current.color))
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                Stage(state, view, settings, format, now, mirrored, onSettings, Modifier.weight(1f).fillMaxWidth())
+                Stage(state, view, settings, format, now, mirrored, locked, onSettings, Modifier.weight(1f).fillMaxWidth())
                 Panel(state, view, settings, format, mirrored, onJoin, Modifier.fillMaxWidth().background(LocalGround.current.color))
             }
         }
@@ -125,20 +134,21 @@ fun LiveScreen(live: LiveState?, settings: Settings, onSettings: () -> Unit, onJ
 
 @Composable
 private fun Stage(
-    state: LiveState, view: MainView, settings: Settings, format: SpeedFormat, now: Long, mirrored: Boolean, onSettings: () -> Unit, modifier: Modifier,
+    state: LiveState, view: MainView, settings: Settings, format: SpeedFormat, now: Long, mirrored: Boolean, locked: Boolean, onSettings: () -> Unit, modifier: Modifier,
 ) {
     Box(modifier) {
         Crossfade(view, label = "view") { shown ->
             when (shown) {
                 MainView.Dial -> DialView(state, settings, format)
-                MainView.Number -> NumberView(state, format)
-                MainView.Curve -> CurveView(state, format)
+                MainView.Number -> NumberView(state, settings, format)
+                MainView.Curve -> if (state.counting.mode == Mode.All) CurveView(state, settings, format) else ModeView(state, settings, format)
                 MainView.Map -> TrackMap(state.trail, null, Modifier.fillMaxSize(), follow = true)
             }
         }
         if (view == MainView.Map) {
+            val speed by calmSpeed(state.speed, format, settings.decimal)
             Text(
-                format.live(state.speed),
+                speed,
                 style = numberStyle(76.sp),
                 // Above the credit of the map.
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 38.dp)
@@ -153,14 +163,19 @@ private fun Stage(
             val title = when {
                 stale -> stringResource(S.string.link_lost)
                 !state.hasFix && view != MainView.Dial -> waiting(state)
-                state.onLift -> stringResource(S.string.lift)
-                else -> stringResource(S.string.run, state.runNumber)
+                else -> partText(LocalContext.current.resources, state)
             }
             val left = if (state.endsMs > 0) ", " + stringResource(S.string.left, limitText(LocalContext.current.resources, ((state.endsMs - now) / 60_000 + 1).toInt().coerceIn(1, 59).let { if (state.endsMs - now > 3_600_000) 60 * ((state.endsMs - now) / 3_600_000 + 1).toInt() else it })) else ""
             Text(title + left, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(SpeedFormat.duration(state.elapsedMs(now)), style = numberStyle(17.sp))
-            IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_settings), stringResource(S.string.settings), Modifier.size(22.dp))
+            // The lock lies here then.
+            if (locked) Spacer(Modifier.width(76.dp).height(48.dp)) else {
+                IconButton(onClick = { TouchLock.lock() }, modifier = Modifier.padding(start = 4.dp).size(48.dp)) {
+                    Icon(painterResource(S.drawable.ic_lock), stringResource(S.string.lock), Modifier.size(22.dp))
+                }
+                IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(S.string.settings), Modifier.size(22.dp))
+                }
             }
         }
     }
@@ -180,9 +195,10 @@ private fun spoken(state: LiveState, format: SpeedFormat): Modifier {
 @Composable
 private fun DialView(state: LiveState, settings: Settings, format: SpeedFormat) {
     val colors = LocalSpeedColors.current
+    val speed by calmSpeed(state.speed, format, settings.decimal)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
-        val numberSize = with(androidx.compose.ui.platform.LocalDensity.current) { (minOf(maxWidth, maxHeight * 0.9f) * 0.46f).toSp() }
+        val numberSize = with(androidx.compose.ui.platform.LocalDensity.current) { (minOf(maxWidth, maxHeight * 0.9f) * if (speed.length > 3) 0.34f else 0.46f).toSp() }
         Dial(
             speed = format.value(state.speed),
             max = format.value(state.max),
@@ -208,7 +224,7 @@ private fun DialView(state: LiveState, settings: Settings, format: SpeedFormat) 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                format.live(state.speed), style = numberStyle(numberSize), maxLines = 1,
+                speed, style = numberStyle(numberSize), maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (state.hasFix) 1f else 0.3f),
             )
             Text(if (state.hasFix) format.unit.label else waiting(state), fontSize = 20.sp, fontWeight = FontWeight.Medium)
@@ -223,11 +239,11 @@ private fun DialView(state: LiveState, settings: Settings, format: SpeedFormat) 
 }
 
 @Composable
-private fun NumberView(state: LiveState, format: SpeedFormat) {
+private fun NumberView(state: LiveState, settings: Settings, format: SpeedFormat) {
+    val text by calmSpeed(state.speed, format, settings.decimal)
     BoxWithConstraints(Modifier.fillMaxSize().then(spoken(state, format)), contentAlignment = Alignment.Center) {
-        val text = format.live(state.speed)
         val size = with(androidx.compose.ui.platform.LocalDensity.current) {
-            minOf(maxWidth * (if (text.length > 2) 0.5f else 0.74f), maxHeight * 0.72f).toSp()
+            minOf(maxWidth * (if (text.length > 3) 0.38f else if (text.length > 2) 0.5f else 0.74f), maxHeight * 0.72f).toSp()
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, style = numberStyle(size), maxLines = 1, softWrap = false)
@@ -237,12 +253,13 @@ private fun NumberView(state: LiveState, format: SpeedFormat) {
 }
 
 @Composable
-private fun CurveView(state: LiveState, format: SpeedFormat) {
+private fun CurveView(state: LiveState, settings: Settings, format: SpeedFormat) {
+    val speed by calmSpeed(state.speed, format, settings.decimal)
     val fastest = stringResource(S.string.fastest_run, -1)
     val labels = ChartText(stringResource(S.string.now)) { fastest.replace("-1", it.toString()) }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 52.dp)) {
         Row(Modifier.padding(start = 24.dp).then(spoken(state, format)), verticalAlignment = Alignment.Bottom) {
-            Text(format.live(state.speed), style = numberStyle(148.sp), maxLines = 1)
+            Text(speed, style = numberStyle(if (speed.length > 3) 112.sp else 148.sp), maxLines = 1)
             Text(format.unit.label, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 10.dp, bottom = 26.dp))
         }
         Spacer(Modifier.height(8.dp))
@@ -258,10 +275,30 @@ private fun Panel(state: LiveState, view: MainView, settings: Settings, format: 
     val ground = LocalGround.current
     Column(modifier.navigationBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Value(stringResource(S.string.maximum), format.fine(state.max))
-            Value(stringResource(S.string.average_moving), format.fine(state.averageMoving))
-            if (state.profile.lifts) Value(stringResource(S.string.descent), format.height(state.descent))
-            else Value(stringResource(S.string.distance), format.distance(state.distance))
+            val tally = state.tally
+            when (state.counting.mode) {
+                Mode.All -> {
+                    Value(stringResource(S.string.maximum), format.fine(state.max))
+                    Value(stringResource(S.string.average_moving), format.fine(state.averageMoving))
+                    if (state.profile.lifts) Value(stringResource(S.string.descent), format.height(state.descent))
+                    else Value(stringResource(S.string.distance), format.distance(state.distance))
+                }
+                Mode.Descents -> {
+                    Value(stringResource(S.string.maximum), format.fine(state.max))
+                    Value(stringResource(S.string.down), format.height(tally.drop))
+                    Value(stringResource(S.string.distance), format.distance(state.distance))
+                }
+                Mode.Laps -> {
+                    Value(stringResource(S.string.laps), tally.laps.toString())
+                    Value(stringResource(S.string.best), if (tally.bestLapMs > 0) SpeedFormat.lap(tally.bestLapMs) else "–")
+                    Value(stringResource(S.string.maximum), format.fine(state.max))
+                }
+                Mode.Sprint -> {
+                    Value(stringResource(S.string.attempts), tally.sprints.toString())
+                    Value(stringResource(S.string.best_sprint_short), if (tally.bestSprintMs > 0) stringResource(S.string.seconds_short, SpeedFormat.lap(tally.bestSprintMs)) else "–")
+                    Value(stringResource(S.string.maximum), format.fine(state.max))
+                }
+            }
         }
         if (state.askStop) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -289,16 +326,18 @@ private fun Panel(state: LiveState, view: MainView, settings: Settings, format: 
             colors = ButtonDefaults.buttonColors(containerColor = ground.key, contentColor = ground.onKey),
         ) { Text(stringResource(S.string.stop), fontSize = 25.sp, fontWeight = FontWeight.SemiBold) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            MainView.entries.forEach { item ->
+            val mode = state.counting.mode
+            val all = if (mode == Mode.All) MainView.entries else listOf(MainView.Curve) + (MainView.entries - MainView.Curve)
+            all.forEach { item ->
                 val chosen = item == view
                 Box(
                     Modifier.clip(RoundedCornerShape(26.dp)).background(if (chosen) ground.chip else ground.color)
-                        .clickable(role = Role.Tab) { Store.change(Settings.viewKey(Source.Phone), item.id) }
-                        .height(52.dp).padding(horizontal = 18.dp),
+                        .clickable(role = Role.Tab) { Store.change(Settings.viewKey(Source.Phone, mode), item.id) }
+                        .height(52.dp).padding(horizontal = if (mode == Mode.All) 18.dp else 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        stringResource(item.label), color = if (chosen) ground.onChip else ground.on, fontSize = 16.sp,
+                        stringResource(if (item == MainView.Curve && mode != Mode.All) mode.label else item.label), color = if (chosen) ground.onChip else ground.on, fontSize = 16.sp,
                         fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
                     )
                 }

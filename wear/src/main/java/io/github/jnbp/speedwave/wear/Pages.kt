@@ -1,8 +1,8 @@
 package io.github.jnbp.speedwave.wear
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +35,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import io.github.jnbp.speedwave.core.Curve
+import io.github.jnbp.speedwave.core.Mode
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.shared.DayChart
@@ -42,6 +43,7 @@ import io.github.jnbp.speedwave.shared.Result
 import io.github.jnbp.speedwave.shared.Store
 import io.github.jnbp.speedwave.shared.TestReport
 import io.github.jnbp.speedwave.shared.accelerations
+import io.github.jnbp.speedwave.shared.label
 import io.github.jnbp.speedwave.shared.numberStyle
 import io.github.jnbp.speedwave.shared.rememberGrowth
 import java.time.Instant
@@ -76,6 +78,21 @@ fun ResultPage(id: String, settings: Settings, onScrolled: (Boolean) -> Unit, on
             }
             if (curves.isNotEmpty()) item {
                 DayChart(curves, format.unit, LocalSpeedColors.current, MaterialTheme.colorScheme.tertiary, format::fine, 11.sp, Modifier.fillMaxWidth().height(80.dp))
+            }
+            when (shown.session.counting.mode) {
+                Mode.Descents -> {
+                    item { Line(stringResource(S.string.descents), summary.runs.size.toString()) }
+                    item { Line(stringResource(S.string.down), format.height(summary.runDrop)) }
+                }
+                Mode.Laps -> {
+                    item { Line(stringResource(S.string.laps), summary.laps.size.toString()) }
+                    summary.bestLap?.let { item { Line(stringResource(S.string.best), SpeedFormat.lap(it.ms)) } }
+                }
+                Mode.Sprint -> {
+                    item { Line(stringResource(S.string.attempts), summary.sprints.size.toString()) }
+                    summary.bestSprint?.let { item { Line(stringResource(S.string.best_sprint_short), stringResource(S.string.seconds_short, SpeedFormat.lap(it.ms))) } }
+                }
+                Mode.All -> Unit
             }
             item { Line(stringResource(S.string.distance), format.distance(summary.distance)) }
             item { Line(stringResource(S.string.average_moving), format.fine(summary.averageMoving)) }

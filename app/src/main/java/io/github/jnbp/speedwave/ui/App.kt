@@ -9,11 +9,6 @@ import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +44,11 @@ import io.github.jnbp.speedwave.shared.SelfTest
 import io.github.jnbp.speedwave.shared.Store
 import io.github.jnbp.speedwave.shared.Wish
 import io.github.jnbp.speedwave.shared.limitText
+import io.github.jnbp.speedwave.shared.text
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import io.github.jnbp.speedwave.shared.R as S
 
 private const val HOME = "home"
@@ -58,7 +57,11 @@ private const val SETTINGS = "settings"
 private const val RESULT = "result:"
 private const val REVIEW = "review"
 private const val LICENSES = "licenses"
+private const val LICENSE = "license:"
 private const val INTRO = "intro"
+private const val VIBRATION = "vibration"
+private const val VOICE = "voice"
+private const val DAY = "day"
 
 @Composable
 fun App(asked: MutableStateFlow<Wish?>) {
@@ -68,7 +71,14 @@ fun App(asked: MutableStateFlow<Wish?>) {
     val finished by Recorder.finished.collectAsStateWithLifecycle()
     val settings by Store.settings.collectAsStateWithLifecycle()
     val request by asked.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf(if (DeviceNotes.introSeen(context)) HOME else INTRO) }
+    // One above the other; the first is the start page, the measurement or the introduction.
+    var pages by rememberSaveable { mutableStateOf(arrayListOf(if (DeviceNotes.introSeen(context)) HOME else INTRO)) }
+    fun open(page: String) {
+        if (pages.last() != page) pages = ArrayList(pages.filter { it != page } + page)
+    }
+    fun back() {
+        if (pages.size > 1) pages = ArrayList(pages.dropLast(1))
+    }
     var explain by remember { mutableStateOf(false) }
     var testNext by remember { mutableStateOf(false) }
     var joinId by remember { mutableStateOf<String?>(null) }
@@ -113,52 +123,53 @@ fun App(asked: MutableStateFlow<Wish?>) {
     // With "both measure" and the app in sight, this device joins by itself.
     LaunchedEffect(mirror?.sessionId, settings.measureBoth) {
         val other = mirror
-        if (settings.measureBoth && other != null && !Recorder.running && Recorder.hasPermission(context)) Recorder.start(context, other.sessionId)
+        // A whole day of the watch, too: from then on the phone measures for it.
+        if (other != null && (settings.measureBoth || other.counting.day) && !Recorder.running && Recorder.hasPermission(context)) Recorder.start(context, other.sessionId)
     }
     LaunchedEffect(live != null) {
-        if (live != null) page = LIVE else if (page == LIVE) page = HOME
+        if (live != null) pages = arrayListOf(LIVE)
+        else if (pages.first() == LIVE) pages = ArrayList(listOf(HOME) + pages.drop(1))
     }
     LaunchedEffect(finished) {
         finished?.let {
-            if (!SelfTest.running) page = RESULT + it
+            if (!SelfTest.running) pages = arrayListOf(if (live != null) LIVE else HOME, RESULT + it)
             Recorder.finished.value = null
         }
     }
-    BackHandler(enabled = page != HOME && page != LIVE && page != INTRO) { page = if (page == LICENSES) SETTINGS else if (live != null) LIVE else HOME }
-
     LaunchedEffect(Unit) { OtherDevice.look(context, onWatch = false) }
     val report by SelfTest.report.collectAsStateWithLifecycle()
     report?.let {
         BackHandler { SelfTest.close(kept = false) }
         Surface(color = MaterialTheme.colorScheme.surface) {
             SelfTestScreen(it) { kept ->
-                page = if (kept) RESULT + it.sessionId else HOME
+                pages = if (kept) arrayListOf(HOME, RESULT + it.sessionId) else arrayListOf(HOME)
                 SelfTest.close(kept)
             }
         }
         return
     }
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        AnimatedContent(
-            targetState = page,
-            transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith fadeOut() },
-            label = "page",
-        ) { shown ->
-            when {
-                shown == INTRO -> IntroScreen(settings) {
-                    DeviceNotes.setIntroSeen(context)
-                    page = if (live != null) LIVE else HOME
-                }
-                shown == LIVE -> LiveScreen(live, settings, onSettings = { page = SETTINGS }, onJoin = { start(mirror?.sessionId) })
-                shown == SETTINGS -> SettingsScreen(settings, onTest = { startTest() }, onLicenses = { page = LICENSES }, onIntro = { page = INTRO }) { page = if (live != null) LIVE else HOME }
-                shown == LICENSES -> LicensesScreen { page = SETTINGS }
-                shown.startsWith(RESULT) -> ResultScreen(shown.removePrefix(RESULT), settings) { page = if (live != null) LIVE else HOME }
-                shown == REVIEW -> ReviewScreen(settings) { page = HOME }
-                else -> HomeScreen(
-                    settings, onStart = { if (settings.askDuration) askDuration = true else start() }, onReview = { page = REVIEW },
-                    onOpen = { page = RESULT + it }, onSettings = { page = SETTINGS }, onTest = { startTest() },
-                )
+    Pages(pages, onBack = ::back) { shown ->
+        when {
+            shown == INTRO -> IntroScreen(settings) {
+                DeviceNotes.setIntroSeen(context)
+                if (pages.size > 1) back() else pages = arrayListOf(if (live != null) LIVE else HOME)
             }
+            shown == LIVE -> LiveScreen(live, settings, onSettings = { open(SETTINGS) }, onJoin = { start(mirror?.sessionId) })
+            shown == SETTINGS -> SettingsScreen(
+                settings, onTest = { startTest() }, onLicenses = { open(LICENSES) }, onIntro = { open(INTRO) },
+                onVibration = { open(VIBRATION) }, onVoice = { open(VOICE) }, onDay = { open(DAY) }, onBack = ::back,
+            )
+            shown == VIBRATION -> VibrationScreen(settings, onBack = ::back)
+            shown == VOICE -> VoiceScreen(settings, onBack = ::back)
+            shown == DAY -> DayScreen(settings, onStart = if (live == null) ({ start(forMinutes = Settings.DAY) }) else null, onBack = ::back)
+            shown == LICENSES -> LicensesScreen(null, onOpen = { open(LICENSE + it) }, onBack = ::back)
+            shown.startsWith(LICENSE) -> LicensesScreen(shown.removePrefix(LICENSE), onOpen = {}, onBack = ::back)
+            shown.startsWith(RESULT) -> ResultScreen(shown.removePrefix(RESULT), settings, onDone = ::back)
+            shown == REVIEW -> ReviewScreen(settings, onBack = ::back)
+            else -> HomeScreen(
+                settings, onStart = { if (settings.askDuration) askDuration = true else start(forMinutes = it) }, onReview = { open(REVIEW) },
+                onOpen = { open(RESULT + it) }, onSettings = { open(SETTINGS) }, onTest = { startTest() }, onDay = { open(DAY) },
+            )
         }
     }
 

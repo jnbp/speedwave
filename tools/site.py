@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 SITE = "https://speedwave.bapo.me/"
 CODE = "https://github.com/jnbp/speedwave"
-UPDATED = ("29.12.2026", "29 December 2026")
+UPDATED = ("30.12.2026", "30 December 2026")
 
 SHOTS = [("1_dial", "Tacho", "Dial"), ("2_curve", "Verlauf", "Curve"), ("3_map", "Karte", "Map"), ("4_result", "Auswertung", "Result"), ("5_history", "Alle Messungen", "All rides"), ("6_dark", "Dunkel", "Dark"), ("7_review", "Rückblick", "Looking back")]
 WATCH = [("1_dial", "Tacho auf der Uhr", "Dial on the watch"), ("2_number", "Zahl auf der Uhr", "Number on the watch"), ("3_curve", "Verlauf auf der Uhr", "Curve on the watch"), ("4_map", "Strecke auf der Uhr", "Route on the watch")]
@@ -70,6 +70,7 @@ PRIVACY = {
         ("Backup", ["<p>Wenn das Android-Backup eingeschaltet ist, sichert Android Messungen und Einstellungen in deinem eigenen Google-Konto oder überträgt sie auf ein neues Gerät. Das steuerst du in den Systemeinstellungen. Ich habe darauf keinen Zugriff.</p>"]),
         ("Teilen", ["<p>Ein Bild oder eine GPX-Datei verlässt die App nur, wenn du sie selbst teilst. Eine GPX-Datei enthält die genaue Strecke mit Uhrzeiten, das Bild keine Karte.</p>"]),
         ("Benachrichtigungen", ["<p>Die App zeigt die laufende Messung und eine Nachfrage nach langem Stillstand an. Das passiert auf deinem Gerät, es gibt keinen Push-Dienst.</p>"]),
+        ("Stimme", ["<p>Die Ansagen sind Aufnahmen, die in der App stecken. Fehlt eine davon, liest die Sprachausgabe deines Systems den Satz vor, zum Beispiel ein Tempo oder eine Strecke. Die Stimme ist aus, bis du sie einschaltest.</p>"]),
         ("Diese Website", ["<p>Die Website setzt keine Cookies, enthält kein Tracking und lädt nichts von Dritten. Sie liegt bei GitHub Pages (GitHub, Inc.). GitHub protokolliert als Hoster technisch bedingt Anfragen, zum Beispiel IP-Adresse und Zeit. Auf diese Protokolle habe ich keinen Zugriff.</p>"]),
         ("Rechtsgrundlagen", ["<p>Standort und Benachrichtigungen: deine Einwilligung über die Berechtigung im System (Art. 6 Abs. 1 lit. a DSGVO), die du dort jederzeit widerrufen kannst. Kartenbilder: um die Funktion zu liefern, die du aufrufst (Art. 6 Abs. 1 lit. b DSGVO). Protokolle beim Hoster: berechtigtes Interesse an Betrieb und Sicherheit (Art. 6 Abs. 1 lit. f DSGVO).</p>"]),
         ("Deine Rechte", ["<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Da ich keine Daten von dir speichere, kann ich dazu nur bestätigen, dass nichts vorliegt. Du kannst dich außerdem bei einer Aufsichtsbehörde beschweren, zum Beispiel bei der Berliner Beauftragten für Datenschutz und Informationsfreiheit.</p>"]),
@@ -85,6 +86,7 @@ PRIVACY = {
         ("Backup", ["<p>If Android's backup is on, Android saves your rides and settings in your own Google account or moves them to a new device. You control this in the system settings. I have no access to it.</p>"]),
         ("Sharing", ["<p>A picture or a GPX file leaves the app only when you share it yourself. A GPX file contains the exact track with times, the picture contains no map.</p>"]),
         ("Notifications", ["<p>The app shows the running measurement and a question after a long standstill. This happens on your device, there is no push service.</p>"]),
+        ("Voice", ["<p>The announcements are recordings inside the app. If one is missing, the text-to-speech of your system reads the sentence, a speed or a distance for example. The voice is off until you turn it on.</p>"]),
         ("This website", ["<p>The website sets no cookies, contains no tracking and loads nothing from third parties. It is hosted on GitHub Pages (GitHub, Inc.). As the host, GitHub logs requests for technical reasons, for example IP address and time. I have no access to these logs.</p>"]),
         ("Legal bases", ["<p>Location and notifications: your consent through the system permission (Art. 6(1)(a) GDPR), which you can withdraw there at any time. Map tiles: to provide the function you open (Art. 6(1)(b) GDPR). Logs of the host: legitimate interest in operation and security (Art. 6(1)(f) GDPR).</p>"]),
         ("Your rights", ["<p>You have the right of access, rectification, erasure, restriction of processing, data portability and objection. As I store no data about you, I can only confirm that there is none. You can also complain to a supervisory authority, for example the Berlin Commissioner for Data Protection and Freedom of Information.</p>"]),

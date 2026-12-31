@@ -6,6 +6,11 @@ name: Screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      only_look:
+        description: Only the pictures to look a change over, none for the store
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,7 +59,7 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: true
-          script: python3 tools/store/screenshots.py ${{ matrix.device }} ${{ matrix.module }}/build/outputs/apk/staging/${{ matrix.module }}-staging.apk raw
+          script: python3 tools/store/${{ inputs.only_look && 'look' || 'screenshots' }}.py ${{ matrix.device }} ${{ matrix.module }}/build/outputs/apk/staging/${{ matrix.module }}-staging.apk raw
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
@@ -66,6 +71,7 @@ jobs:
   frame:
     name: Add captions and push
     needs: take
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -76,18 +82,22 @@ jobs:
         with:
           name: raw-phone
           path: raw/phone
+        continue-on-error: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: raw-watch
           path: raw/watch
+        continue-on-error: true
 
       - name: Store pictures, README and website
+        if: needs.take.result == 'success' && !inputs.only_look
         run: |
           python3 -m pip install -q pillow
           python3 tools/store/frame.py raw
           python3 tools/site.py
 
       - name: Push them to the branch store-pictures
+        if: needs.take.result == 'success' && !inputs.only_look
         run: |
           set -eu
           git config user.name jnbp
@@ -102,6 +112,8 @@ jobs:
       - name: Push the others to the branch look
         run: |
           set -eu
+          git config user.name jnbp
+          git config user.email 50960701+jnbp@users.noreply.github.com
           mkdir "$RUNNER_TEMP/look"
           for f in raw/*/*/look_*.png; do cp "$f" "$RUNNER_TEMP/look/$(echo "${f#raw/}" | tr / _)"; done
           git checkout --orphan look

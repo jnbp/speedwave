@@ -108,7 +108,7 @@ fun Dial(
     place: DrawScope.() -> DialPlace,
 ) {
     val soft = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow)
-    val shownSpeed by animateFloatAsState(speed, soft, label = "speed")
+    val shownSpeed by glide(speed)
     val shownMax by animateFloatAsState(max, soft, label = "max")
     val end = scaleEnd(maxOf(max, speed)).coerceAtLeast(LEAST_SCALE).toFloat()
     val shownEnd by animateFloatAsState(end, spring(stiffness = Spring.StiffnessVeryLow), label = "scale")

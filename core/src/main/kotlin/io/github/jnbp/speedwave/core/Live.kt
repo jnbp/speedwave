@@ -51,6 +51,9 @@ class LiveState(
     val trail: DoubleArray,
     /** When the measurement ends by itself; 0: it does not. */
     val endsMs: Long = 0,
+    val counting: Counting = Counting(),
+    /** What the mode counts; empty where nothing has been counted yet. */
+    val tally: Tally = Tally(),
 ) {
     /**
      * Both devices measure the same ride: the values of the one that got more of it, the higher
@@ -63,6 +66,7 @@ class LiveState(
             sessionId, source, profile, minOf(startMs, other.startMs), sentMs, now.speed, maxOf(max, other.max),
             lead.averageMoving, lead.averageTotal, lead.distance, lead.movingMs, lead.descent, lead.runNumber, lead.onLift,
             now.hasFix, askStop, lead.current, lead.best, lead.trail, endsMs,
+            counting, lead.tally,
         )
     }
 
@@ -93,12 +97,14 @@ class LiveState(
             out.writeInt(trail.size)
             trail.forEach { out.writeFloat(it.toFloat()) }
             out.writeLong(endsMs)
+            out.writeUTF(counting.encode())
+            tally.write(out)
         }
         return bytes.toByteArray()
     }
 
     companion object {
-        private const val VERSION = 2
+        private const val VERSION = 3
 
         /** Null for a message of another version of the app. */
         fun decode(data: ByteArray): LiveState? = try {
@@ -124,13 +130,15 @@ class LiveState(
                     best = read(input),
                     trail = DoubleArray(input.readInt().coerceIn(0, 2_000)) { input.readFloat().toDouble() },
                     endsMs = input.readLong(),
+                    counting = Counting.decode(input.readUTF()),
+                    tally = Tally.read(input),
                 )
             }
         } catch (_: Exception) {
             null
         }
 
-        private fun write(out: DataOutputStream, curve: Curve?) {
+        internal fun write(out: DataOutputStream, curve: Curve?) {
             out.writeInt(curve?.speeds?.size ?: 0)
             if (curve == null) return
             out.writeFloat(curve.seconds)
@@ -139,7 +147,7 @@ class LiveState(
             curve.speeds.forEach { out.writeShort((it * 100).roundToInt().coerceIn(0, 32_000)) }
         }
 
-        private fun read(input: DataInputStream): Curve? {
+        internal fun read(input: DataInputStream): Curve? {
             val size = input.readInt()
             if (size !in 1..2_000) return null
             val seconds = input.readFloat()
@@ -148,13 +156,18 @@ class LiveState(
             return Curve(FloatArray(size) { input.readShort() / 100f }, seconds, max, number)
         }
 
-        fun of(id: String, source: Source, engine: SpeedEngine, nowMs: Long, askStop: Boolean, endsMs: Long = 0): LiveState {
+        fun of(id: String, source: Source, engine: SpeedEngine, nowMs: Long, askStop: Boolean, endsMs: Long = 0, staleMs: Long = SpeedEngine.STALE_MS): LiveState {
             val summary = engine.summary()
             val points = engine.points
             val current = summary.current
             val best = summary.runs.filter { it !== current }.maxByOrNull { it.max }
-            val step = (points.size / TRAIL).coerceAtLeast(1)
-            val kept = points.filterIndexed { i, _ -> i % step == 0 || i == points.lastIndex }.takeLast(TRAIL)
+            val laps = engine.laps?.takeIf { it.lineIndex >= 0 }
+            val kept = if (laps == null) thinned(points, 0, points.lastIndex, TRAIL) else {
+                // The lap before and the one going on.
+                val before = summary.laps.last()
+                val old = thinned(points, before.startIndex, before.endIndex, TRAIL / 2)
+                old + thinned(points, laps.lapStartIndex, points.lastIndex, TRAIL / 2)
+            }
             val trail = DoubleArray(kept.size * 2) { if (it % 2 == 0) kept[it / 2].lat else kept[it / 2].lon }
             return LiveState(
                 sessionId = id,
@@ -171,15 +184,25 @@ class LiveState(
                 descent = summary.descent,
                 runNumber = summary.runs.size.coerceAtLeast(1),
                 onLift = summary.onLift,
-                hasFix = points.isNotEmpty() && nowMs - points.last().timeMs < SpeedEngine.STALE_MS,
+                hasFix = points.isNotEmpty() && nowMs - points.last().timeMs < staleMs,
                 askStop = askStop,
                 current = current?.let { Curve.of(points, it, summary.runs.size) },
                 best = best?.let { Curve.of(points, it, summary.runs.indexOf(it) + 1) },
                 trail = trail,
                 endsMs = endsMs,
+                counting = engine.counting,
+                tally = Tally.of(engine, summary, nowMs),
             )
         }
 
-        private const val TRAIL = 240
+        /** At most [size] of the points from [from] to [to], the last one among them. */
+        private fun thinned(points: List<TrackPoint>, from: Int, to: Int, size: Int): List<TrackPoint> {
+            val count = to - from + 1
+            if (count <= 0) return emptyList()
+            val step = (count + size - 1) / size
+            return (from..to).filter { (to - it) % step == 0 }.map { points[it] }
+        }
+
+        internal const val TRAIL = 240
     }
 }

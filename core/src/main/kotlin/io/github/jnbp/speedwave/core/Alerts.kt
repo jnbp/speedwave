@@ -4,11 +4,12 @@ package io.github.jnbp.speedwave.core
 class PeakAlert {
     private var known = 0f
 
-    fun update(speed: Float, max: Float): Boolean {
+    /** [firstCounts]: even the first peak of a ride is news, because it beats all rides before. */
+    fun update(speed: Float, max: Float, firstCounts: Boolean = false): Boolean {
         if (max < WORTH || max < known + STEP || speed > max - PAST) return false
         val first = known == 0f
         known = max
-        return !first
+        return !first || firstCounts
     }
 
     private companion object {
@@ -16,6 +17,21 @@ class PeakAlert {
         const val STEP = 0.28f
         const val PAST = 0.5f
     }
+}
+
+enum class Peak { Max, Record }
+
+/** Tells which kind of peak was just passed. [record]: the best of all rides before, in m/s; 0: there is none. */
+class RecordAlert {
+    private val peak = PeakAlert()
+
+    fun update(speed: Float, max: Float, record: Float): Peak? = when {
+        !peak.update(speed, max, firstCounts = beats(max, record)) -> null
+        beats(max, record) -> Peak.Record
+        else -> Peak.Max
+    }
+
+    private fun beats(max: Float, record: Float) = record > 0f && max > record + 0.02f
 }
 
 /** Tells when a speed limit of one's own is passed; again only after dropping well below it. */

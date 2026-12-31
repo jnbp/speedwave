@@ -22,6 +22,10 @@ Libraries
 Font
   Archivo: SIL Open Font License 1.1.
 
+Voice
+  The announcements are recordings of a computer voice made with Qwen3-TTS (Apache License 2.0).
+  It was designed for Speedwave and imitates no one.
+
 Map
   Tiles by OpenFreeMap, © OpenMapTiles (schema, CC BY 4.0), data © OpenStreetMap
   contributors, ODbL (https://www.openstreetmap.org/copyright).

@@ -26,7 +26,11 @@ for device in $("$ADB" devices | awk 'NR>1 && $2=="device" {print $1}'); do
   FOUND=1
   if "$ADB" -s "$device" shell getprop ro.build.characteristics | grep -q watch; then module=wear; else module=app; fi
   echo; echo "Installing $module on $("$ADB" -s "$device" shell getprop ro.product.model | tr -d '\r')"
-  "$ADB" -s "$device" install -r "$module/build/outputs/apk/staging/$module-staging.apk" < /dev/null
+  result="$("$ADB" -s "$device" install -r "$module/build/outputs/apk/staging/$module-staging.apk" < /dev/null 2>&1)"
+  echo "$result"
+  if echo "$result" | grep -q "UPDATE_INCOMPATIBLE\|signatures do not match"; then
+    echo "Speedwave from Google Play is installed there and has another signature. Uninstall it on that device, then double-click again."
+  fi
 done
 [ "$FOUND" = 0 ] && echo && echo "Built. No phone or watch is connected: connect one and double-click again."
 echo; echo "Done."

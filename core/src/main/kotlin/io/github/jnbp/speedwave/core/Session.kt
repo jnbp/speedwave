@@ -22,6 +22,15 @@ data class Session(
     val profile: Profile,
     val source: Source,
     val fixes: List<Fix>,
+    val counting: Counting = Counting(),
+)
+
+/** Two parts or two recordings of the same measurement as one. */
+fun Session.with(other: Session): Session = copy(
+    startMs = minOf(startMs, other.startMs),
+    endMs = maxOf(endMs, other.endMs),
+    source = if (source == other.source) source else Source.Both,
+    fixes = mergeFixes(other.fixes, fixes),
 )
 
 /** Compact, compressed form of a session: about 5 to 8 bytes a fix, so years fit into Android's 25 MB backup. */
@@ -40,6 +49,8 @@ object SessionCodec {
             out.writeInt(session.fixes.size)
             val writer = FixWriter(out, session.startMs)
             session.fixes.forEach(writer::write)
+            // Behind the fixes, where earlier versions do not look.
+            out.writeUTF(session.counting.encode())
         }
         return bytes.toByteArray()
     }
@@ -55,7 +66,13 @@ object SessionCodec {
             val count = input.readInt()
             if (count !in 0..5_000_000) throw IOException("bad size $count")
             val reader = FixReader(input, start)
-            return Session(id, start, end, profile, source, List(count) { reader.read() })
+            val fixes = List(count) { reader.read() }
+            val counting = try {
+                Counting.decode(input.readUTF())
+            } catch (_: EOFException) {
+                Counting()
+            }
+            return Session(id, start, end, profile, source, fixes, counting)
         }
     }
 

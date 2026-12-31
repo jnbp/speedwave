@@ -81,6 +81,13 @@ jobs:
           sign app/build/outputs/apk/release/app-release-unsigned.apk speedwave-phone.apk
           sign wear/build/outputs/apk/release/wear-release-unsigned.apk speedwave-watch.apk
 
+      - name: What takes the room
+        run: |
+          for apk in dist/*.apk; do
+            ls -l "$apk"
+            unzip -lv "$apk" | awk 'NR>3 && $8 {n=$8; if (n ~ /^lib\//) {split(n,p,"/"); k="lib/" p[2]} else if (n ~ /\.dex$/) k="dex"; else {split(n,p,"/"); k=p[1]} s[k]+=$3} END {for (k in s) printf "%8.2f MB  %s\n", s[k]/1e6, k}' | sort -rn | head -12
+          done
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: speedwave

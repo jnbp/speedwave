@@ -32,6 +32,23 @@ class Settings private constructor(private val values: Map<String, Stamped>) {
 
     /** The page shown last, kept per device: turning the crown does not turn the page on the phone. */
     fun view(on: Source): MainView = pick(viewKey(on), MainView.entries, MainView::id, MainView.Dial)
+
+    /** With a mode, the picture of the mode takes the place of the curve and comes first. */
+    fun view(on: Source, mode: Mode): MainView = if (mode == Mode.All) view(on) else pick(viewKey(on, mode), MainView.entries, MainView::id, MainView.Curve)
+
+    /** What is counted; as long as nothing was chosen, what suits the sport. */
+    val mode: Mode get() = values[MODE]?.value?.let(Mode::of) ?: profile.mode
+
+    /** The speed to sprint to, in the unit shown. */
+    val sprintTarget: Int get() = values[SPRINT]?.value?.toIntOrNull()?.takeIf { it > 0 } ?: if (unit == SpeedUnit.Ms) 10 else if (unit == SpeedUnit.Mph) 20 else 30
+
+    fun counting(day: Boolean): Counting = Counting(mode, sprintTarget / unit.factor, day)
+
+    /** When a whole day ends, in minutes after midnight; -1: only by hand. */
+    val dayEnd: Int get() = values[DAY_END]?.value?.toIntOrNull()?.takeIf { it in -1 until 24 * 60 } ?: (17 * 60)
+
+    /** A whole day stops and saves below this charge, in percent. */
+    val dayBattery: Int get() = values[DAY_BATTERY]?.value?.toIntOrNull()?.takeIf { it in 5..40 } ?: 15
     val dial: DialStyle get() = pick(DIAL, DialStyle.entries, DialStyle::id, DialStyle.Rotating)
 
     /** The dial leaves a rim for the curved clock; off, it fills the watch and the clock moves inside. */
@@ -62,6 +79,25 @@ class Settings private constructor(private val values: Map<String, Stamped>) {
 
     /** Buzz after a new maximum. */
     val buzzMax: Boolean get() = flag(BUZZ_MAX, true)
+
+    /** Buzz after the best of all rides. */
+    val buzzRecord: Boolean get() = flag(BUZZ_RECORD, true)
+    val buzzLevel: BuzzLevel get() = pick(BUZZ_LEVEL, BuzzLevel.entries, BuzzLevel::id, BuzzLevel.Strong)
+    val buzzWhere: BuzzWhere get() = pick(BUZZ_WHERE, BuzzWhere.entries, BuzzWhere::id, BuzzWhere.Watch)
+
+    /** The live speed with one decimal. */
+    val decimal: Boolean get() = flag(DECIMAL, false)
+
+    /** Locked against touches from the start of a measurement on, set for each device. */
+    fun lockAtStart(on: Source): Boolean = flag(lockKey(on), false)
+
+    val voice: VoiceLevel get() = pick(VOICE, VoiceLevel.entries, VoiceLevel::id, VoiceLevel.Off)
+    val voiceMuted: Set<Said>
+        get() = values[VOICE_MUTED]?.value.orEmpty().split(',').mapNotNull { id -> Said.entries.firstOrNull { it.id == id } }.toSet()
+    val voiceWhere: VoiceWhere get() = pick(VOICE_WHERE, VoiceWhere.entries, VoiceWhere::id, VoiceWhere.Auto)
+
+    /** Speak out loud when no headphones are connected. */
+    val voiceAloud: Boolean get() = flag(VOICE_ALOUD, false)
     val keepScreenOn: Boolean get() = flag(SCREEN_ON, true)
     val ambient: Metric get() = pick(AMBIENT, Metric.entries, Metric::id, Metric.Max)
     val ambientSmall: Set<Metric>
@@ -99,7 +135,7 @@ class Settings private constructor(private val values: Map<String, Stamped>) {
     companion object {
         const val UNIT = "unit"
         const val PROFILE = "profile"
-        fun viewKey(on: Source) = "view" + on.name
+        fun viewKey(on: Source, mode: Mode = Mode.All) = if (mode == Mode.All) "view" + on.name else "viewMode" + on.name
         const val DIAL = "dial"
         const val DIAL_RIM = "dialRim"
         const val DIAL_FILL = "dialFill"
@@ -112,10 +148,27 @@ class Settings private constructor(private val values: Map<String, Stamped>) {
         const val WARN = "warnKmh"
         const val BUZZ_MAX = "buzzMax"
         val STILL_CHOICES = listOf(0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60)
-        val LIMIT_CHOICES = listOf(0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480)
+        const val BUZZ_RECORD = "buzzRecord"
+        const val BUZZ_LEVEL = "buzzLevel"
+        const val BUZZ_WHERE = "buzzWhere"
+        const val DECIMAL = "decimal"
+        fun lockKey(on: Source) = "lock" + on.name
+        const val VOICE = "voice"
+        const val VOICE_MUTED = "voiceMuted"
+        const val VOICE_WHERE = "voiceWhere"
+        const val VOICE_ALOUD = "voiceAloud"
+        const val MODE = "mode"
+        const val SPRINT = "sprint"
+        const val DAY_END = "dayEnd"
+        const val DAY_BATTERY = "dayBattery"
+
+        /** In place of minutes: a whole day. */
+        const val DAY = 1440
+        val LIMIT_CHOICES = listOf(0, 5, 10, 15, 30, 45, 60, 120, 240, DAY)
 
         /** The few that "Start" offers when it asks. */
-        val LIMIT_SHORT = listOf(0, 15, 30, 60, 120, 240)
+        val LIMIT_SHORT = listOf(0, 15, 30, 60, 120, DAY)
+        val SPRINT_CHOICES = listOf(5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100)
         val QUICK_CHOICES = listOf(-1) + LIMIT_CHOICES
         val WARN_CHOICES = listOf(0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120, 130, 160, 200)
         const val SCREEN_ON = "screenOn"

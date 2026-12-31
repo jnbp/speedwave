@@ -43,12 +43,12 @@ Speedwave measures your speed with GPS, on the bike, on a board, on skis, on foo
 </tr>
 <tr>
 <td valign="top"><b>Honest numbers</b><br>Maximum, average with and without breaks, distance and time. Glitches of the receiver are filtered out.</td>
-<td valign="top"><b>Runs</b><br>Every run between two stops counts on its own. Activities are optional: skiing leaves out the lift, skateboarding shows your best push.</td>
-<td valign="top"><b>Never forgotten</b><br>Speedwave asks after a long standstill and then ends by itself, or after a time you choose.</td>
+<td valign="top"><b>Runs</b><br>Every run between two stops counts on its own. Or count descents without the way up, laps with their times, or sprints from 0 to a speed of your choice.</td>
+<td valign="top"><b>Never forgotten</b><br>Speedwave asks after a long standstill and then ends by itself, or after a time you choose. A whole day goes through all breaks and saves the battery on the way.</td>
 </tr>
 <tr>
-<td valign="top"><b>One tap away</b><br>Widgets, a quick settings tile, a watch tile, complications and a live notification.</td>
-<td valign="top"><b>A tap on the wrist</b><br>The watch, or the phone when it is alone, vibrates at a new maximum or above a speed you set.</td>
+<td valign="top"><b>One tap away</b><br>Widgets, a quick settings tile, a watch tile, complications and a live notification. The crown of the watch sets how long, and a lock keeps out accidental touches.</td>
+<td valign="top"><b>Felt and heard</b><br>Watch or phone vibrate at a new maximum and more strongly at a record. If you like, a voice tells you speed, distance and more through your headphones.</td>
 <td valign="top"><b>Look back</b><br>Your year at a glance, the best of each activity, a picture to share and GPX export.</td>
 </tr>
 </table>

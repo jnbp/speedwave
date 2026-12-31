@@ -38,6 +38,7 @@ object Link {
     private const val WATCH = "$ROOT/watch"
     private const val SETTINGS = "$ROOT/settings"
     private const val SESSION = "$ROOT/session/"
+    private const val PART = "$ROOT/part/"
     private const val DELETED = "$ROOT/deleted/"
     private const val ENDED = "$ROOT/ended/"
     private const val DATA = "data"
@@ -123,6 +124,9 @@ object Link {
 
     internal fun sendSession(session: Session) = put(SESSION + session.id, SessionCodec.encode(session), asset = true)
 
+    /** What was measured here until the other device took over. */
+    internal fun sendPart(session: Session) = put(PART + session.id, SessionCodec.encode(session), asset = true)
+
     internal fun sendDeleted(id: String) {
         put(DELETED + id, ByteArray(0), asset = false)
         Speedwave.scope.launch {
@@ -173,6 +177,13 @@ object Link {
             path.startsWith(ENDED) -> {
                 val at = map.getByteArray(DATA)?.let { String(it).toLongOrNull() } ?: System.currentTimeMillis()
                 Recorder.stopFromOther(path.removePrefix(ENDED), at)
+            }
+            path.startsWith(PART) -> {
+                val asset = map.getAsset(DATA) ?: return
+                val client = Wearable.getDataClient(Speedwave.app)
+                val data = client.getFdForAsset(asset).await().inputStream?.use { it.readBytes() } ?: return
+                Recorder.takePart(SessionCodec.decode(data))
+                client.deleteDataItems(item.uri).await()
             }
             path.startsWith(SESSION) -> {
                 val id = path.removePrefix(SESSION)

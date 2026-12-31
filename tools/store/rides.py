@@ -40,7 +40,7 @@ def text(value):
     return struct.pack(">H", len(data)) + data
 
 
-def session(name, days_ago, hour, profile, source, runs, top):
+def session(name, days_ago, hour, profile, source, runs, top, counting=""):
     """(file name, bytes) of one finished ride."""
     day = time.localtime(time.time() - days_ago * 86400)
     start = int(time.mktime((day.tm_year, day.tm_mon, day.tm_mday, hour, 12, 0, 0, 0, -1))) * 1000
@@ -55,7 +55,54 @@ def session(name, days_ago, hour, profile, source, runs, top):
             put(fixes, value)
         before = now
     head = struct.pack(">i", 0x53575631) + text(name) + struct.pack(">qq", start, start + seconds * 1000) + text(profile)
-    return name + ".swv", gzip.compress(head + struct.pack(">Bi", source, seconds) + bytes(fixes))
+    return name + ".swv", gzip.compress(head + struct.pack(">Bi", source, seconds) + bytes(fixes) + (text(counting) if counting else b""))
+
+
+def made_of(name, days_ago, hour, profile, counting, points):
+    """A session out of (second, metres east, metres north, height, speed in m/s)."""
+    day = time.localtime(time.time() - days_ago * 86400)
+    start = int(time.mktime((day.tm_year, day.tm_mon, day.tm_mday, hour, 12, 0, 0, 0, -1))) * 1000
+    fixes, before = bytearray(), (0, 0, 0, 0, start)
+    for second, east, north, height, speed in points:
+        lat, lon = LAT + north / 111_195, LON + east / (111_195 * math.cos(math.radians(LAT)))
+        now = (round(lat * 1e6), round(lon * 1e6), round(speed * 100), round(height * 10), start + second * 1000)
+        for value in (now[4] - before[4], now[0] - before[0], now[1] - before[1], now[2] - before[2], now[3] - before[3], 30, 40):
+            put(fixes, value)
+        before = now
+    end = start + points[-1][0] * 1000
+    head = struct.pack(">i", 0x53575631) + text(name) + struct.pack(">qq", start, end) + text(profile)
+    return name + ".swv", gzip.compress(head + struct.pack(">Bi", 0, len(points)) + bytes(fixes) + text(counting))
+
+
+def day_of_descents():
+    """Up slowly, down fast, with breaks: (second, east, north, height, speed)."""
+    points, second, north, height = [], 0, 0.0, 900.0
+
+    def part(seconds, speed, climb, side=0.0):
+        nonlocal second, north, height
+        for i in range(seconds):
+            now = speed * (0.8 + 0.2 * math.sin(i / 17)) if climb < 0 else speed
+            north += now * (1 if climb > 0 else -1)
+            height += climb
+            points.append((second, side, north, height, now))
+            second += 1
+
+    for i, top in enumerate((13.2, 14.6, 12.1, 15.4, 13.8)):
+        part(420, 3.4, 0.7)
+        part(35, 0.0, 0.0)
+        part(210, top, -1.4, 40.0)
+        part(1500 if i == 2 else 60, 0.0, 0.0, 40.0)
+    return points
+
+
+def laps():
+    points = []
+    angle = 0.0
+    for second in range(330):
+        speed = min(8.6, second / 2) + 0.9 * math.sin(second / 23)
+        angle += max(0.0, speed) / 55
+        points.append((second, 55 * math.cos(angle), 38 * math.sin(angle), 48.0, max(0.0, speed)))
+    return points
 
 
 def library():

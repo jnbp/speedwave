@@ -9,4 +9,7 @@
     <string name="history">Rides</string>
     <string name="intro_text">Press start and go.</string>
     <string name="intro_location_text">Only between start and stop.</string>
+    <string name="intro_crown">Turn the crown</string>
+    <string name="intro_crown_text">Set the time. More: swipe up.</string>
+    <string name="intro_place">Location only while measuring</string>
 </resources>

@@ -56,6 +56,8 @@ def main(apk, out):
         tap(text["allow"])
         tap("While using the app", "Only while using the app")
         tap("Allow")
+        tap(text["next"])
+        tap(text["next"])
         tap(text["lets_go"])
         mark("start")
         tap(text["start"])

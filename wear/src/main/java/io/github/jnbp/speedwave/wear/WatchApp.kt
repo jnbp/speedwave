@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,14 +26,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -71,7 +71,6 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
-import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -81,10 +80,10 @@ import androidx.wear.compose.material3.VerticalPagerScaffold
 import io.github.jnbp.speedwave.core.LiveState
 import io.github.jnbp.speedwave.core.MainView
 import io.github.jnbp.speedwave.core.Metric
+import io.github.jnbp.speedwave.core.Mode
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.Source
 import io.github.jnbp.speedwave.core.SpeedFormat
-import io.github.jnbp.speedwave.core.scaleEnd
 import io.github.jnbp.speedwave.shared.DeviceNotes
 import io.github.jnbp.speedwave.shared.Dial
 import io.github.jnbp.speedwave.shared.Link
@@ -94,21 +93,25 @@ import io.github.jnbp.speedwave.shared.Recorder
 import io.github.jnbp.speedwave.shared.RunChart
 import io.github.jnbp.speedwave.shared.SelfTest
 import io.github.jnbp.speedwave.shared.Store
-import io.github.jnbp.speedwave.shared.Wish
+import io.github.jnbp.speedwave.shared.TouchLock
 import io.github.jnbp.speedwave.shared.TrailMap
+import io.github.jnbp.speedwave.shared.Wish
+import io.github.jnbp.speedwave.shared.calmSpeed
 import io.github.jnbp.speedwave.shared.label
 import io.github.jnbp.speedwave.shared.limitText
-import io.github.jnbp.speedwave.shared.rememberGrowth
 import io.github.jnbp.speedwave.shared.numberStyle
+import io.github.jnbp.speedwave.shared.rememberGrowth
 import io.github.jnbp.speedwave.shared.roundPlace
 import io.github.jnbp.speedwave.shared.text
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.drop
 import java.util.Date
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import io.github.jnbp.speedwave.shared.R as S
 
 private const val START = "start"
@@ -117,7 +120,7 @@ private const val SETTINGS = "settings"
 private const val RESULT = "result:"
 private const val HISTORY = "history"
 private const val DURATION = "duration"
-private const val LIMIT = "limit"
+private const val DAY_END = "dayEnd"
 private const val INTRO = "intro"
 
 /** Followed by the name of a [Setting]. */
@@ -170,7 +173,7 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
     }
     LaunchedEffect(mirror?.sessionId, settings.measureBoth) {
         val other = mirror
-        if (settings.measureBoth && other != null && !Recorder.running && Recorder.hasPermission(context)) Recorder.start(context, other.sessionId)
+        if (settings.measureBoth && other != null && !other.counting.day && !Recorder.running && Recorder.hasPermission(context)) Recorder.start(context, other.sessionId)
     }
     LaunchedEffect(live != null) {
         if (live != null) page = LIVE else if (page == LIVE) page = START
@@ -197,7 +200,8 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
     }
     BackHandler(enabled = page == START && denied) { denied = false }
     BackHandler(enabled = page != START && page != LIVE && page != INTRO) {
-        page = if (page.startsWith(SETTING)) SETTINGS else if (live != null) LIVE else START
+        page = if (page == SETTING + Setting.Strength.name) SETTING + Setting.Vibration.name else if (page == SETTING + Setting.VoiceLevel.name) SETTING + Setting.Voice.name
+        else if (page.startsWith(SETTING)) SETTINGS else if (live != null) LIVE else START
     }
 
     // The clock makes room as soon as a list is scrolled.
@@ -206,7 +210,7 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
     val settingsList = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val state = live
     val tested by SelfTest.view.collectAsStateWithLifecycle()
-    val dialFillsTheRim = page == LIVE && state != null && !ambient && (tested ?: settings.view(Source.Watch)) == MainView.Dial && !settings.dialRim
+    val dialFillsTheRim = page == LIVE && state != null && !ambient && (tested ?: settings.view(Source.Watch, state.counting.mode)) == MainView.Dial && !settings.dialRim
     val report by SelfTest.report.collectAsStateWithLifecycle()
     report?.let {
         BackHandler { SelfTest.close(kept = false) }
@@ -218,17 +222,15 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
         }
         return
     }
-    AppScaffold(timeText = { if (!dialFillsTheRim && !scrolled) TimeText() }) {
+    // The wheel and the sky fill the watch to its edge.
+    val wheelFillsTheRim = page == DAY_END || page == INTRO || page == START && !denied && (offer == OtherDevice.Offer.None || declined) || page == SETTING + Setting.Strength.name || page == SETTING + Setting.VoiceLevel.name
+    AppScaffold(timeText = { if (!dialFillsTheRim && !wheelFillsTheRim && !scrolled) TimeText() }) {
         when {
             page == LIVE && state != null ->
-                if (ambient) AmbientPage(state, settings) else LivePages(state, settings, onSettings = { page = SETTINGS })
+                if (ambient) AmbientPage(state, settings) else LivePages(state, settings, onSettings = { page = SETTINGS }, onTakeOver = { start(state.sessionId) })
             page == SETTINGS -> SettingsPage(settings, settingsList, onScrolled = { scrolled = it }, onTest = { startTest() }) { page = SETTING + it.name }
-            page.startsWith(SETTING) -> SettingPage(Setting.valueOf(page.removePrefix(SETTING)), settings, onScrolled = { scrolled = it }) { page = SETTINGS }
-            // The same choice as on the phone's start page: kept, and shared with the phone.
-            page == LIMIT -> WheelPage(S.string.how_long, Settings.LIMIT_CHOICES, settings.limitMinutes, { limitText(context.resources, it) }, S.string.set) {
-                Store.change(Settings.LIMIT, it.toString())
-                page = START
-            }
+            page.startsWith(SETTING) -> SettingPage(Setting.valueOf(page.removePrefix(SETTING)), settings, onScrolled = { scrolled = it }, onOpen = { page = SETTING + it.name }) { page = SETTINGS }
+            page == DAY_END -> DayEndPage(settings) { page = START }
             page == DURATION -> WheelPage(S.string.how_long, Settings.LIMIT_CHOICES, settings.limitMinutes, { limitText(context.resources, it) }, S.string.start) { start(forMinutes = it) }
             page == INTRO -> IntroPages {
                 DeviceNotes.setIntroSeen(context)
@@ -237,53 +239,28 @@ fun WatchApp(asked: MutableStateFlow<Wish?>) {
             page == HISTORY -> HistoryPage(settings, onScrolled = { scrolled = it }) { page = RESULT + it }
             page.startsWith(RESULT) -> ResultPage(page.removePrefix(RESULT), settings, onScrolled = { scrolled = it }) { page = if (live != null) LIVE else START }
             offer != OtherDevice.Offer.None && !declined && !denied -> PhoneOffer(offer)
+            denied -> DeniedPage {
+                if (blocked) runCatching {
+                    context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                } else start()
+            }
             else -> StartPage(
-                settings, denied,
-                onStart = {
-                    when {
-                        denied && blocked -> runCatching {
-                            context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                        }
-                        settings.askDuration -> page = DURATION
-                        else -> start()
-                    }
-                },
-                onLimit = { page = LIMIT }, onHistory = { page = HISTORY }, onSettings = { page = SETTINGS })
+                settings, onStart = { if (settings.askDuration) page = DURATION else start(forMinutes = it) },
+                onDayEnd = { page = DAY_END }, onHistory = { page = HISTORY }, onSettings = { page = SETTINGS },
+            )
         }
     }
 }
 
-/** Two pages at the first start: what it is, and the permission. */
+/** Without the location there is nothing to measure. */
 @Composable
-private fun IntroPages(onDone: () -> Unit) {
-    val context = LocalContext.current
-    var second by rememberSaveable { mutableStateOf(false) }
-    // Whatever the answer is: the start button asks again when it has to.
-    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
-    BackHandler(enabled = second) { second = false }
+private fun DeniedPage(onAllow: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val h = maxHeight
-        Ring(if (second) 1f else 0.5f)
-        Column(Modifier.padding(top = h * 0.24f).width(maxWidth * 0.68f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                stringResource(if (second) S.string.intro_location else S.string.intro_title), fontSize = sizeOf(h * 0.1f), lineHeight = sizeOf(h * 0.115f),
-                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-            )
-            Text(
-                stringResource(if (second) R.string.intro_location_text else R.string.intro_text), fontSize = sizeOf(h * 0.068f), lineHeight = sizeOf(h * 0.085f),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = h * 0.03f),
-            )
-        }
-        EdgeButton(
-            onClick = {
-                when {
-                    second -> permissions.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS))
-                    Recorder.hasPermission(context) -> onDone()
-                    else -> second = true
-                }
-            },
-            buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter),
-        ) { Text(stringResource(if (second) S.string.allow else S.string.next)) }
+        Text(
+            stringResource(S.string.location_needed), fontSize = 13.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = maxHeight * 0.16f, start = 22.dp, end = 22.dp),
+        )
+        EdgeButton(onClick = onAllow, buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter)) { Text(stringResource(S.string.allow)) }
     }
 }
 
@@ -318,65 +295,6 @@ private fun PhoneOffer(offer: OtherDevice.Offer) {
     }
 }
 
-@Composable
-private fun StartPage(settings: Settings, denied: Boolean, onStart: () -> Unit, onLimit: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
-    val history by Store.history.collectAsStateWithLifecycle()
-    val format = SpeedFormat(settings.unit)
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val h = maxHeight
-        val w = maxWidth
-        if (denied) {
-            Text(
-                stringResource(S.string.location_needed), fontSize = 13.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = h * 0.16f, start = 22.dp, end = 22.dp),
-            )
-            EdgeButton(onClick = onStart, buttonSize = EdgeButtonSize.Small, modifier = Modifier.align(Alignment.BottomCenter)) { Text(stringResource(S.string.allow)) }
-            return@BoxWithConstraints
-        }
-        val recent = remember(history) { Store.recent(history) }
-        StartRing(recent?.second?.let { format.value(it.max) } ?: 0f)
-        Button(
-            onClick = onStart,
-            modifier = Modifier.padding(top = h * 0.165f).width(w * 0.68f).height(h * 0.32f),
-            shape = RoundedCornerShape(h * 0.13f),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-        ) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(S.string.start), fontSize = sizeOf(h * 0.13f), lineHeight = sizeOf(h * 0.145f), fontWeight = FontWeight.SemiBold, maxLines = 1)
-                recent?.let { (label, best) ->
-                    Text("${stringResource(label)} ${format.fine(best.max)}", fontSize = sizeOf(h * 0.058f), lineHeight = sizeOf(h * 0.07f), fontWeight = FontWeight.Medium, maxLines = 1)
-                }
-            }
-        }
-        // How long "Start" runs.
-        Button(
-            onClick = onLimit,
-            modifier = Modifier.padding(top = h * 0.505f).width(w * 0.62f).height(h * 0.185f),
-            colors = ButtonDefaults.filledTonalButtonColors(),
-            contentPadding = PaddingValues(horizontal = 8.dp),
-        ) {
-            Text(
-                limitText(LocalContext.current.resources, settings.limitMinutes), fontSize = sizeOf(h * 0.072f), fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Row(Modifier.padding(top = h * 0.71f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!history.isNullOrEmpty()) {
-                FilledTonalIconButton(onClick = onHistory, modifier = Modifier.size(h * 0.215f)) {
-                    Icon(painterResource(R.drawable.ic_history), stringResource(R.string.history), Modifier.size(22.dp))
-                }
-            }
-            FilledTonalIconButton(onClick = onSettings, modifier = Modifier.size(h * 0.215f)) {
-                Icon(painterResource(R.drawable.ic_settings), stringResource(S.string.settings), Modifier.size(22.dp))
-            }
-        }
-    }
-}
-
-/** The dial at rest round the start page, lit up to the best of the last days. */
-@Composable
-private fun StartRing(max: Float) = Ring(max / scaleEnd(max).coerceAtLeast(30))
-
 /** Ticks round the edge, lit up to [share] of the way. Free at the top for the clock and below for a button. */
 @Composable
 internal fun Ring(share: Float) {
@@ -406,7 +324,7 @@ private const val RING_STEP = 4
 
 /** The four views of the phone and the settings, one above the other: swipe or turn the crown. */
 @Composable
-private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Unit) {
+private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Unit, onTakeOver: () -> Unit) {
     val format = SpeedFormat(settings.unit)
     val mirrored = state.source != Source.Watch
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -421,18 +339,35 @@ private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Un
             }
         }
     }
-    val views = MainView.entries
-    val pager = rememberPagerState(initialPage = views.indexOf(settings.view(Source.Watch))) { views.size + 1 }
+    val mode = state.counting.mode
+    val views = if (mode == Mode.All) MainView.entries else listOf(MainView.Curve) + (MainView.entries - MainView.Curve)
+    val locked by TouchLock.locked.collectAsStateWithLifecycle()
+    val pager = rememberPagerState(initialPage = views.indexOf(settings.view(Source.Watch, mode))) { views.size + 1 }
+    val scope = rememberCoroutineScope()
     val tested by SelfTest.view.collectAsStateWithLifecycle()
     LaunchedEffect(tested) { tested?.let { pager.animateScrollToPage(views.indexOf(it)) } }
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.drop(1).collect { index -> views.getOrNull(index).takeIf { !SelfTest.running }?.let { Store.change(Settings.viewKey(Source.Watch), it.id) } }
+        snapshotFlow { pager.settledPage }.drop(1).collect { index -> views.getOrNull(index).takeIf { !SelfTest.running }?.let { Store.change(Settings.viewKey(Source.Watch, mode), it.id) } }
+    }
+    val ring = rememberLockRing()
+    // Locked, the crown unlocks; else it turns the pages, wherever one has tapped before.
+    var far by remember { mutableFloatStateOf(0f) }
+    val step = crownStep()
+    OnCrown {
+        if (locked) ring.turn(it) else {
+            far += it
+            if (abs(far) >= step) {
+                val next = (pager.targetPage + if (far > 0) 1 else -1).coerceIn(0, views.size)
+                far = 0f
+                scope.launch { pager.animateScrollToPage(next) }
+            }
+        }
     }
     Box(Modifier.fillMaxSize()) {
         // At rest the dots would lie on the scale of a dial that fills the watch.
         val clear = views.getOrNull(pager.currentPage) == MainView.Dial && !settings.dialRim && !pager.isScrollInProgress
         VerticalPagerScaffold(pagerState = pager, pageIndicator = { if (!clear) VerticalPageIndicator(pagerState = pager) }) {
-            VerticalPager(state = pager) { index ->
+            VerticalPager(state = pager, userScrollEnabled = !locked) { index ->
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     when (views.getOrNull(index)) {
                         null -> Column(Modifier.align(Alignment.Center).offset(y = (-14).dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -440,14 +375,21 @@ private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Un
                                 Text(stringResource(S.string.ends_at, DateFormat.getTimeFormat(LocalContext.current).format(Date(state.endsMs))), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                             }
                             Button(
-                                onClick = onSettings, modifier = Modifier.height(60.dp), colors = ButtonDefaults.filledTonalButtonColors(),
+                                onClick = {
+                                    TouchLock.lock()
+                                    scope.launch { pager.scrollToPage(views.indexOf(settings.view(Source.Watch, mode))) }
+                                },
+                                modifier = Modifier.height(54.dp), icon = { Icon(painterResource(S.drawable.ic_lock), null, Modifier.size(22.dp)) },
+                            ) { Text(stringResource(S.string.lock), fontSize = 17.sp) }
+                            Button(
+                                onClick = onSettings, modifier = Modifier.height(54.dp), colors = ButtonDefaults.filledTonalButtonColors(),
                                 icon = { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(24.dp)) },
                             ) { Text(stringResource(S.string.settings), fontSize = 17.sp) }
                         }
                         MainView.Dial -> DialPage(state, settings, format, now, maxHeight)
-                        MainView.Number -> NumberPage(state, format, maxHeight)
-                        MainView.Curve -> CurvePage(state, format, maxHeight)
-                        MainView.Map -> MapPage(state, format, maxHeight)
+                        MainView.Number -> NumberPage(state, settings, format, maxHeight)
+                        MainView.Curve -> if (mode == Mode.All) CurvePage(state, settings, format, maxHeight) else ModePage(state, settings, format, maxHeight)
+                        MainView.Map -> MapPage(state, settings, format, maxHeight)
                     }
                 }
             }
@@ -458,19 +400,23 @@ private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Un
             stale -> stringResource(S.string.link_lost)
             else -> null
         }
-        if (hint != null && !state.askStop) {
+        if (hint != null && (!state.askStop || locked)) {
             Text(
                 hint, fontSize = 13.sp, color = MaterialTheme.colorScheme.tertiary, textAlign = TextAlign.Center, maxLines = 2,
                 modifier = Modifier.align(Alignment.Center).offset(y = (-46).dp).padding(horizontal = 40.dp),
             )
         }
-        if (state.askStop) {
+        // Nobody measures the day any more: the watch can go on from here.
+        if (stale && state.counting.day && now - state.sentMs > 180_000 && !locked) {
+            Button(onClick = onTakeOver, modifier = Modifier.align(Alignment.Center).height(56.dp)) { Text(stringResource(S.string.measure_on), fontSize = 17.sp) }
+        }
+        if (state.askStop && !locked) {
             Button(
                 onClick = { Recorder.goOn() }, modifier = Modifier.align(Alignment.Center).height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary),
             ) { Text(stringResource(S.string.go_on), fontSize = 18.sp) }
         }
-        EdgeButton(
+        if (locked) WatchLock(ring) else EdgeButton(
             // Within reach, but quiet: the speed is what counts.
             onClick = { Recorder.stop() }, buttonSize = EdgeButtonSize.ExtraSmall, modifier = Modifier.align(Alignment.BottomCenter),
             colors = ButtonDefaults.filledTonalButtonColors(),
@@ -482,10 +428,11 @@ private fun LivePages(state: LiveState, settings: Settings, onSettings: () -> Un
 private fun sizeOf(height: Dp): TextUnit = with(LocalDensity.current) { height.toSp() }
 
 @Composable
-private fun Speed(state: LiveState, format: SpeedFormat, height: Dp, modifier: Modifier = Modifier) {
+private fun Speed(state: LiveState, settings: Settings, format: SpeedFormat, height: Dp, modifier: Modifier = Modifier) {
     val spoken = "${format.live(state.speed)} ${format.unit.label}"
+    val shown by calmSpeed(state.speed, format, settings.decimal)
     Text(
-        format.live(state.speed), style = numberStyle(sizeOf(height)), maxLines = 1, softWrap = false,
+        shown, style = numberStyle(sizeOf(if (shown.length > 3) height * 0.74f else height)), maxLines = 1, softWrap = false,
         color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (state.hasFix) 1f else 0.35f),
         modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
     )
@@ -522,7 +469,7 @@ private fun DialPage(state: LiveState, settings: Settings, format: SpeedFormat, 
         place = roundPlace(if (rim) h * 0.095f else 0.dp),
     )
     Column(Modifier.fillMaxSize().padding(top = h * if (rim) 0.28f else 0.19f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Speed(state, format, h * if (rim) 0.28f else 0.3f)
+        Speed(state, settings, format, h * if (rim) 0.28f else 0.3f)
         Spacer(Modifier.height(h * 0.01f))
         MaxLine(state, format, h * 0.06f)
         if (!rim) {
@@ -533,18 +480,18 @@ private fun DialPage(state: LiveState, settings: Settings, format: SpeedFormat, 
 }
 
 @Composable
-private fun NumberPage(state: LiveState, format: SpeedFormat, h: Dp) {
+private fun NumberPage(state: LiveState, settings: Settings, format: SpeedFormat, h: Dp) {
     val short = format.live(state.speed).length < 3
     Column(Modifier.fillMaxSize().padding(top = h * if (short) 0.12f else 0.18f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Speed(state, format, h * if (short) 0.45f else 0.34f)
+        Speed(state, settings, format, h * if (short) 0.45f else 0.34f)
         MaxLine(state, format, h * 0.07f)
     }
 }
 
 @Composable
-private fun CurvePage(state: LiveState, format: SpeedFormat, h: Dp) {
+private fun CurvePage(state: LiveState, settings: Settings, format: SpeedFormat, h: Dp) {
     Column(Modifier.fillMaxSize().padding(top = h * 0.12f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Speed(state, format, h * 0.23f)
+        Speed(state, settings, format, h * 0.23f)
         RunChart(
             state.current, state.best, format.unit, LocalSpeedColors.current,
             Modifier.fillMaxWidth(0.78f).height(h * 0.31f), dot = 5.dp, headroom = 6.dp,
@@ -553,10 +500,10 @@ private fun CurvePage(state: LiveState, format: SpeedFormat, h: Dp) {
 }
 
 @Composable
-private fun MapPage(state: LiveState, format: SpeedFormat, h: Dp) {
+private fun MapPage(state: LiveState, settings: Settings, format: SpeedFormat, h: Dp) {
     val colors = LocalSpeedColors.current
     Row(Modifier.fillMaxSize().padding(top = h * 0.15f, start = h * 0.09f, end = h * 0.1f), verticalAlignment = Alignment.Top) {
-        Box(Modifier.width(h * 0.34f).height(h * 0.54f), contentAlignment = Alignment.Center) { Speed(state, format, h * 0.2f) }
+        Box(Modifier.width(h * 0.34f).height(h * 0.54f), contentAlignment = Alignment.Center) { Speed(state, settings, format, h * 0.2f) }
         TrailMap(state.trail, colors.front, colors.back, Color.White, Modifier.weight(1f).height(h * 0.54f).padding(8.dp))
     }
 }

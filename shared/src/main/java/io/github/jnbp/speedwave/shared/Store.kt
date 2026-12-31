@@ -2,7 +2,9 @@ package io.github.jnbp.speedwave.shared
 
 import android.content.Context
 import android.util.Log
+import io.github.jnbp.speedwave.core.Counting
 import io.github.jnbp.speedwave.core.Curve
+import io.github.jnbp.speedwave.core.DemoRide
 import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.Session
 import io.github.jnbp.speedwave.core.SessionCodec
@@ -10,7 +12,7 @@ import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.Source
 import io.github.jnbp.speedwave.core.SpeedEngine
 import io.github.jnbp.speedwave.core.Summary
-import io.github.jnbp.speedwave.core.mergeFixes
+import io.github.jnbp.speedwave.core.with
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +36,7 @@ data class Entry(
     val shape: List<Float>,
     val descent: Float,
     val movingMs: Long,
+    val counting: Counting,
 )
 
 /** A session with everything worked out for its page. */
@@ -42,6 +45,7 @@ class Result(val session: Session, val summary: Summary, val engine: SpeedEngine
 /** Settings and finished sessions, as files that Android's backup takes along. */
 object Store {
     private lateinit var sessions: File
+    private lateinit var asides: File
     private lateinit var settingsFile: File
     private lateinit var indexFile: File
     private lateinit var goneFile: File
@@ -61,6 +65,7 @@ object Store {
 
     internal fun open(context: Context) {
         sessions = File(context.filesDir, "sessions").apply { mkdirs() }
+        asides = File(context.noBackupFilesDir, "asides").apply { mkdirs() }
         settingsFile = File(context.filesDir, "settings.txt")
         // In the cache: a restored backup or a better engine works the lines out anew.
         indexFile = File(context.cacheDir, "history-$INDEX_VERSION.txt")
@@ -105,28 +110,52 @@ object Store {
         runCatching { writeSafely(goneFile, (ended.map { "E$it" } + deleted.map { "D$it" }).joinToString("\n").toByteArray()) }
     }
 
+    /** What this device measured of a session that the other one goes on with; joined to it once that is over. */
+    internal fun setAside(session: Session) = synchronized(lock) {
+        val file = File(asides, file(session.id).name)
+        val before = if (file.exists()) runCatching { SessionCodec.decode(file.readBytes()) }.getOrNull() else null
+        writeSafely(file, SessionCodec.encode(if (before == null) session else session.with(before)))
+    }
+
+    /** The part laid aside, to go on from it here. */
+    internal fun takeAside(id: String): Session? = synchronized(lock) {
+        val file = File(asides, file(id).name)
+        if (!file.exists()) return null
+        // Whoever takes it writes it anew before anything else happens.
+        runCatching { SessionCodec.decode(file.readBytes()) }.getOrNull()
+    }
+
     /** Keeps a session; one the other device recorded at the same time becomes one with it. Null: it was deleted. */
     internal fun save(session: Session): Session? {
+        val aside = File(asides, file(session.id).name)
+        var joinedAside = false
         val kept = synchronized(lock) {
-            if (session.id in deleted) return null
+            if (session.id in deleted) {
+                aside.delete()
+                return null
+            }
             val file = file(session.id)
             val existing = if (file.exists()) runCatching { SessionCodec.decode(file.readBytes()) }.getOrNull() else null
-            val joined = when {
+            var joined = when {
                 existing == null -> session
                 existing.source == session.source || existing.source == Source.Both -> if (session.fixes.size > existing.fixes.size) session else existing
                 session.source == Source.Both -> session
-                else -> Session(
-                    session.id,
-                    minOf(session.startMs, existing.startMs),
-                    maxOf(session.endMs, existing.endMs),
-                    session.profile,
-                    Source.Both,
-                    mergeFixes(existing.fixes, session.fixes),
-                )
+                else -> session.with(existing)
+            }
+            if (aside.exists()) {
+                runCatching { SessionCodec.decode(aside.readBytes()) }.getOrNull()?.let { part ->
+                    // The other device may lack the first part, or some of it.
+                    val whole = joined.with(part)
+                    joinedAside = whole.fixes.size > joined.fixes.size && session.source != Speedwave.device.source
+                    joined = whole
+                }
             }
             writeSafely(file, SessionCodec.encode(joined))
+            aside.delete()
             joined
         }
+        // The other device does not have the first part yet.
+        if (joinedAside) Link.sendSession(kept)
         val entry = entryOf(kept)
         synchronized(lock) { setHistory(historyFlow.value.orEmpty().filter { it.id != entry.id } + entry) }
         Speedwave.device.surfaces(Speedwave.app)
@@ -141,6 +170,10 @@ object Store {
         all.filter { it.startMs >= midnight }.maxByOrNull { it.max }?.let { return R.string.recent_today to it }
         return all.filter { it.startMs >= nowMs - 7 * 24 * 3_600_000L }.maxByOrNull { it.max }?.let { R.string.recent_week to it }
     }
+
+    /** The best speed of all rides before the one with [sessionId], in m/s; with a sport chosen, of its rides alone. 0: there is none. */
+    fun record(profile: Profile, sessionId: String): Float =
+        history.value.orEmpty().filter { (profile == Profile.None || it.profile == profile) && it.id != sessionId && !it.id.startsWith(DemoRide.ID_PREFIX) }.maxOfOrNull { it.max } ?: 0f
 
     fun has(id: String): Boolean = file(id).exists()
 
@@ -175,6 +208,11 @@ object Store {
     }
 
     private fun loadHistory() {
+        // The other device never brought the rest: better a part than nothing.
+        asides.listFiles().orEmpty().filter { it.extension == "swv" && System.currentTimeMillis() - it.lastModified() > ASIDE_MS }.forEach {
+            val target = File(sessions, it.name)
+            if (target.exists()) it.delete() else it.renameTo(target)
+        }
         val cached = runCatching { indexFile.readLines().mapNotNull(::entry) }.getOrDefault(emptyList()).associateBy { it.id }
         val found = sessions.listFiles().orEmpty().filter { it.extension == "swv" }.mapNotNull { file ->
             cached[file.nameWithoutExtension] ?: runCatching { entryOf(SessionCodec.decode(file.readBytes())) }
@@ -188,7 +226,7 @@ object Store {
     }
 
     private fun resultOf(session: Session): Result {
-        val engine = SpeedEngine(session.profile, session.startMs)
+        val engine = SpeedEngine(session.profile, session.startMs, session.counting)
         session.fixes.forEach { engine.add(it) }
         return Result(session, engine.finished(session.endMs), engine)
     }
@@ -200,13 +238,13 @@ object Store {
         return Entry(
             session.id, session.startMs, session.endMs, session.profile, session.source,
             summary.max, summary.averageMoving, summary.distance, summary.runs.size, shape,
-            summary.descent, summary.movingMs,
+            if (session.profile.lifts || session.counting.mode == io.github.jnbp.speedwave.core.Mode.Descents) summary.runDrop else summary.descent, summary.movingMs, session.counting,
         )
     }
 
     private fun line(e: Entry) = listOf(
         e.id, e.startMs, e.endMs, e.profile.id, e.source.name, e.max, e.averageMoving, e.distance, e.runs,
-        e.shape.joinToString(",") { (it * 100).roundToInt().toString() }, e.descent, e.movingMs,
+        e.shape.joinToString(",") { (it * 100).roundToInt().toString() }, e.descent, e.movingMs, e.counting.encode(),
     ).joinToString("\t")
 
     private fun entry(line: String): Entry? = runCatching {
@@ -214,7 +252,7 @@ object Store {
         Entry(
             p[0], p[1].toLong(), p[2].toLong(), Profile.of(p[3]), Source.valueOf(p[4]), p[5].toFloat(), p[6].toFloat(),
             p[7].toDouble(), p[8].toInt(), p[9].split(',').filter { it.isNotEmpty() }.map { it.toInt() / 100f },
-            p[10].toFloat(), p[11].toLong(),
+            p[10].toFloat(), p[11].toLong(), Counting.decode(p[12]),
         )
     }.getOrNull()
 
@@ -224,6 +262,7 @@ object Store {
         if (!fresh.renameTo(file)) file.writeBytes(data)
     }
 
-    private const val INDEX_VERSION = 2
+    private const val INDEX_VERSION = 3
     private const val GONE_KEPT = 300
+    private const val ASIDE_MS = 2 * 24 * 3_600_000L
 }

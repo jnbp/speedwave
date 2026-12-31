@@ -23,10 +23,11 @@ android {
 
     buildTypes {
         release {
-            // Shrinking stays off until it is tested on devices.
+            // Leaves out what no part of the app uses: most of the libraries.
             optimization {
-                enable = false
+                enable = true
             }
+            proguardFiles("keep.pro")
         }
         // The release as it goes to the store, but installable from Android Studio.
         create("staging") {

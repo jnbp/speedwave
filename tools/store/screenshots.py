@@ -144,7 +144,8 @@ def open_app(activity, sign):
         shell("input keyevent KEYCODE_BACK")
         time.sleep(10)
     seen = re.findall(r'(?:text|content-desc)="([^"]+)"', shell("cat /sdcard/ui.xml", must=False))
-    crash = shell("logcat -d -b crash", must=False)[-3000:]
+    log = shell("logcat -d -b crash", must=False).splitlines()
+    crash = "\n".join([line for line in log if "Caused by" in line or "FATAL" in line][-8:] + log[-12:])
     raise SystemExit(f"The app does not show: {sign}\nOn screen: {seen}\n{crash}")
 
 
@@ -160,12 +161,9 @@ def phone(apk, out):
         prepare(apk, folder, locale)
         shell("cmd uimode night no")
         open_app(".MainActivity", text["skip"])
-        save(folder, "look_intro_1")
-        tap(text["next"])
-        save(folder, "look_intro_2")
-        tap(text["next"])
-        save(folder, "look_intro_3")
-        tap(text["lets_go"])
+        for page in range(1, 6):
+            save(folder, f"look_intro_{page}")
+            tap(text["next"] if page < 5 else text["lets_go"])
         shell(f"am force-stop {APP}")
         # A tidy status bar. Again for every language: a change of the network brings back the real one.
         for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false", "clock -e hhmm 1008", "status -e location hide"):
@@ -227,8 +225,9 @@ def watch(apk, out):
         prepare(apk, folder, locale)
         open_app(".wear.MainActivity", text["next"])
         save(folder, "look_intro")
-        # With the permission given, the introduction is one page.
         tap(text["next"])
+        tap(text["next"])
+        tap(text["lets_go"])
         width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
 
         def next_page():

@@ -2,11 +2,19 @@ package io.github.jnbp.speedwave.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,9 +27,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,41 +44,70 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jnbp.speedwave.R
+import io.github.jnbp.speedwave.core.Mode
 import io.github.jnbp.speedwave.core.Profile
 import io.github.jnbp.speedwave.core.Settings
 import io.github.jnbp.speedwave.core.SpeedFormat
 import io.github.jnbp.speedwave.shared.Entry
 import io.github.jnbp.speedwave.shared.MiniChart
 import io.github.jnbp.speedwave.shared.OtherDevice
+import io.github.jnbp.speedwave.shared.Sky
 import io.github.jnbp.speedwave.shared.Speedwave
 import io.github.jnbp.speedwave.shared.Store
+import io.github.jnbp.speedwave.shared.TextFont
+import io.github.jnbp.speedwave.shared.dayNowText
+import io.github.jnbp.speedwave.shared.flatWheel
 import io.github.jnbp.speedwave.shared.label
 import io.github.jnbp.speedwave.shared.limitText
+import io.github.jnbp.speedwave.shared.nearest
 import io.github.jnbp.speedwave.shared.numberStyle
+import io.github.jnbp.speedwave.shared.rememberWheel
+import io.github.jnbp.speedwave.shared.text
+import io.github.jnbp.speedwave.shared.wheelNumber
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import io.github.jnbp.speedwave.shared.R as S
 
 @Composable
-fun HomeScreen(settings: Settings, onStart: () -> Unit, onOpen: (String) -> Unit, onSettings: () -> Unit, onTest: () -> Unit, onReview: () -> Unit) {
+fun HomeScreen(settings: Settings, onStart: (Int) -> Unit, onOpen: (String) -> Unit, onSettings: () -> Unit, onTest: () -> Unit, onReview: () -> Unit, onDay: () -> Unit) {
     val history by Store.history.collectAsStateWithLifecycle()
     val format = SpeedFormat(settings.unit)
     val ground = LocalGround.current
@@ -113,73 +152,132 @@ fun HomeScreen(settings: Settings, onStart: () -> Unit, onOpen: (String) -> Unit
                 items(entries.orEmpty(), key = { it.id }) { EntryRow(it, format, Modifier.animateItem()) { onOpen(it.id) } }
             }
         }
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)),
+        StartPanel(settings, onStart, onTest, onDay)
+    }
+}
+
+/** What is counted and for how long, and the button that starts it. The wheel ends in a whole day: then the sky comes up behind it. */
+@Composable
+private fun StartPanel(settings: Settings, onStart: (Int) -> Unit, onTest: () -> Unit, onDay: () -> Unit) {
+    val context = LocalContext.current
+    val resources = context.resources
+    val ground = LocalGround.current
+    val choices = Settings.LIMIT_CHOICES
+    val wheel = rememberWheel(choices.size, nearest(choices, settings.limitMinutes))
+    // Changed on the watch or in the settings.
+    LaunchedEffect(settings.limitMinutes) { nearest(choices, settings.limitMinutes).let { if (it != wheel.index) wheel.go(it) } }
+    val index = wheel.index
+    LaunchedEffect(index) {
+        delay(350)
+        if (nearest(choices, settings.limitMinutes) != index) Store.change(Settings.LIMIT, choices[index].toString())
+    }
+    val day = (wheel.position - (choices.size - 2)).coerceIn(0f, 1f)
+    val time by produceState(0f, day > 0f) { while (day > 0f) withFrameMillis { value = it / 1000f } }
+    val ink = lerp(ground.on, Color.White, day)
+    val measurer = rememberTextMeasurer(cacheSize = 24)
+    val end = if (settings.dayEnd < 0) Sky.TO else settings.dayEnd
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(ground.color).drawBehind {
+            if (day > 0f) with(Sky) { sky(end.toFloat(), time, center, 0f, 6.dp.toPx(), alpha = day, shade = 0.22f, sunAt = Offset(size.width * 0.9f, size.height * (0.28f + 0.4f * (1f - day)))) }
+        }.navigationBarsPadding().padding(top = 14.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Pill(stringResource(settings.mode.label), ink, Mode.entries, { it == settings.mode }, { stringResource(it.label) }, { stringResource(it.text) }) { Store.change(Settings.MODE, it.id) }
+            if (settings.mode == Mode.Sprint) {
+                val unit = settings.unit.label
+                Pill("0–${settings.sprintTarget} $unit", ink, Settings.SPRINT_CHOICES, { it == settings.sprintTarget }, { "0–$it $unit" }) { Store.change(Settings.SPRINT, it.toString()) }
+            }
+            Pill(stringResource(if (settings.profile == Profile.None) S.string.profile else settings.profile.label), ink, Profile.entries, { it == settings.profile }, { stringResource(it.label) }) {
+                Store.change(Settings.PROFILE, it.id)
+                // The sport proposes what to count; it can be changed again right away.
+                Store.change(Settings.MODE, it.mode.id)
+            }
+        }
+        if (Speedwave.isDebug) TextButton(onClick = onTest, modifier = Modifier.height(44.dp)) { Text(stringResource(S.string.test_start), color = ink, fontSize = 15.sp) }
+        val whole = choices[index] == Settings.DAY
+        Row(
+            Modifier.padding(top = 10.dp).clip(RoundedCornerShape(22.dp)).then(if (whole) Modifier.clickable(onClick = onDay) else Modifier).padding(horizontal = 16.dp).height(46.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(color = ground.color, contentColor = ground.on) {
-                Column(Modifier.navigationBarsPadding().padding(top = 14.dp, bottom = 16.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Box {
-                            var choosing by remember { mutableStateOf(false) }
-                            TextButton(onClick = { choosing = true }, modifier = Modifier.height(48.dp)) {
-                                Text(stringResource(settings.profile.label), color = ground.on, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                                Icon(painterResource(R.drawable.ic_expand), null, Modifier.padding(start = 6.dp).size(20.dp), tint = ground.on)
-                            }
-                            DropdownMenu(choosing, onDismissRequest = { choosing = false }, shape = RoundedCornerShape(20.dp)) {
-                                Profile.entries.forEach { profile ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                stringResource(profile.label), fontSize = 17.sp,
-                                                fontWeight = if (profile == settings.profile) FontWeight.Bold else FontWeight.Normal,
-                                            )
-                                        },
-                                        onClick = {
-                                            choosing = false
-                                            Store.change(Settings.PROFILE, profile.id)
-                                        },
-                                    )
-                                }
-                            }
+            Text(limitText(resources, choices[index]), color = ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (whole) {
+                Text(dayNowText(context, settings.dayEnd), color = ink, fontSize = 17.sp, maxLines = 1)
+                Icon(painterResource(R.drawable.ic_expand), stringResource(S.string.day_end), Modifier.size(20.dp), tint = ink)
+            }
+        }
+        val spoken = limitText(resources, choices[index])
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().height(62.dp).semantics {
+                contentDescription = resources.getString(S.string.duration_setting)
+                stateDescription = spoken
+                progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..(choices.size - 1f), choices.size - 2)
+                setProgress { wheel.go(it.roundToInt()); true }
+            },
+        ) {
+            val spacing = with(LocalDensity.current) { 78.dp.toPx() }
+            val wide = constraints.maxWidth
+            Canvas(
+                Modifier.fillMaxSize()
+                    .draggable(
+                        rememberDraggableState { wheel.turn(-it / spacing) }, Orientation.Horizontal,
+                        onDragStopped = { velocity ->
+                            wheel.turn((-velocity / spacing * 0.16f).coerceIn(-3f, 3f))
+                            wheel.settle()
+                        },
+                    )
+                    .pointerInput(Unit) { detectTapGestures { wheel.go((wheel.position + (it.x - wide / 2f) / spacing).roundToInt()) } },
+            ) {
+                flatWheel(
+                    wheel.position, choices.map { wheelNumber(resources, it) + if (it >= 60 && it != Settings.DAY) " h" else "" }, spacing, ink, lerp(ground.key, Color(0xFFFFE0B8), day),
+                    measurer, TextStyle(fontFamily = TextFont, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        // Squeezes a little under the finger.
+        val touch = remember { MutableInteractionSource() }
+        val pressed by touch.collectIsPressedAsState()
+        val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, spring(dampingRatio = 0.5f, stiffness = 600f), label = "corner")
+        Button(
+            // What the wheel shows, even if it was turned only a moment ago.
+            onClick = { onStart(choices[wheel.index]) },
+            interactionSource = touch,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(88.dp),
+            shape = RoundedCornerShape(corner),
+            colors = ButtonDefaults.buttonColors(containerColor = lerp(ground.key, Color(0xFFFFE0B8), day), contentColor = lerp(ground.onKey, Color(0xFF2B1452), day)),
+        ) { Text(stringResource(S.string.start), fontSize = 32.sp, fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+/** What is chosen, on a pill; a tap shows the others. */
+@Composable
+private fun <T> Pill(
+    title: String, ink: Color, all: List<T>, chosen: (T) -> Boolean, label: @Composable (T) -> String, more: (@Composable (T) -> String)? = null, onPick: (T) -> Unit,
+) {
+    Box {
+        var choosing by remember { mutableStateOf(false) }
+        Row(
+            Modifier.clip(RoundedCornerShape(24.dp)).background(ink.copy(alpha = 0.16f)).clickable(role = Role.DropdownList) { choosing = true }.height(48.dp).padding(start = 18.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Icon(painterResource(R.drawable.ic_expand), null, Modifier.padding(start = 4.dp).size(20.dp), tint = ink)
+        }
+        DropdownMenu(choosing, onDismissRequest = { choosing = false }, shape = RoundedCornerShape(24.dp)) {
+            all.forEach { item ->
+                DropdownMenuItem(
+                    text = {
+                        Column(Modifier.padding(vertical = if (more != null) 6.dp else 0.dp).widthIn(max = 280.dp)) {
+                            Text(label(item), fontSize = 17.sp, fontWeight = if (chosen(item)) FontWeight.Bold else FontWeight.Normal)
+                            if (more != null) Text(more(item), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Box {
-                            var choosing by remember { mutableStateOf(false) }
-                            val resources = LocalContext.current.resources
-                            TextButton(onClick = { choosing = true }, modifier = Modifier.height(48.dp)) {
-                                Text(limitText(resources, settings.limitMinutes), color = ground.on, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                                Icon(painterResource(R.drawable.ic_expand), null, Modifier.padding(start = 6.dp).size(20.dp), tint = ground.on)
-                            }
-                            DropdownMenu(choosing, onDismissRequest = { choosing = false }, shape = RoundedCornerShape(20.dp)) {
-                                Settings.LIMIT_CHOICES.forEach { minutes ->
-                                    DropdownMenuItem(
-                                        text = { Text(limitText(resources, minutes), fontSize = 17.sp, fontWeight = if (minutes == settings.limitMinutes) FontWeight.Bold else FontWeight.Normal) },
-                                        onClick = {
-                                            choosing = false
-                                            Store.change(Settings.LIMIT, minutes.toString())
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (Speedwave.isDebug) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.Center) {
-                            TextButton(onClick = onTest, modifier = Modifier.height(48.dp)) { Text(stringResource(S.string.test_start), color = ground.on, fontSize = 15.sp) }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    // Squeezes a little under the finger.
-                    val touch = remember { MutableInteractionSource() }
-                    val pressed by touch.collectIsPressedAsState()
-                    val corner by animateDpAsState(if (pressed) 20.dp else 36.dp, spring(dampingRatio = 0.5f, stiffness = 600f), label = "corner")
-                    Button(
-                        onClick = onStart,
-                        interactionSource = touch,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(96.dp),
-                        shape = RoundedCornerShape(corner),
-                        colors = ButtonDefaults.buttonColors(containerColor = ground.key, contentColor = ground.onKey),
-                    ) { Text(stringResource(S.string.start), fontSize = 32.sp, fontWeight = FontWeight.SemiBold) }
-                }
+                    },
+                    onClick = {
+                        choosing = false
+                        onPick(item)
+                    },
+                )
             }
         }
     }

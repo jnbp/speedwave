@@ -8,4 +8,7 @@
     <string name="history">Fahrten</string>
     <string name="intro_text">Start drücken, losfahren.</string>
     <string name="intro_location_text">Nur zwischen Start und Stopp.</string>
+    <string name="intro_crown">Dreh an der Krone</string>
+    <string name="intro_crown_text">Zeit einstellen. Mehr: hoch wischen.</string>
+    <string name="intro_place">Standort nur beim Messen</string>
 </resources>

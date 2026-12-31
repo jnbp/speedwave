@@ -2,6 +2,7 @@ package io.github.jnbp.speedwave.wear
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import io.github.jnbp.speedwave.shared.Link
@@ -23,6 +24,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         take(intent)
     }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = Crown.take(this, event) || super.dispatchGenericMotionEvent(event)
 
     private fun take(intent: Intent?) {
         asked.value = Speedwave.wishOf(intent)

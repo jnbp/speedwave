@@ -17,10 +17,14 @@ enum class Profile(
 ) {
     None("none", pauseMs = 20_000),
     Bike("bike", pauseMs = 45_000),
+    MountainBike("mtb", pauseMs = 45_000, stillMs = 20 * 60_000L),
     Run("run", pauseMs = 30_000),
     Car("car", pauseMs = 120_000),
     Snow("snow", pauseMs = 45_000, lifts = true, stillMs = 45 * 60_000L),
     Skateboard("skateboard", pauseMs = 5_000, pushes = true);
+
+    /** What suits the sport; only a proposal, every mode goes with every sport. */
+    val mode: Mode get() = if (this == Snow || this == MountainBike) Mode.Descents else Mode.All
 
     companion object {
         fun of(id: String?): Profile = entries.firstOrNull { it.id == id } ?: None
